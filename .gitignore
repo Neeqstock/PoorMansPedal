@@ -394,5 +394,19 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
-# JetBrains Rider
+# JetBrains Rider / IntelliJ
+.idea/
 *.sln.iml
+
+# Android / Gradle (android-surface)
+android-surface/.gradle/
+android-surface/.kotlin/
+android-surface/build/
+android-surface/app/build/
+android-surface/local.properties
+android-surface/.idea/
+android-surface/captures/
+*.apk
+*.aab
+*.keystore
+!android-surface/gradle/wrapper/gradle-wrapper.jar

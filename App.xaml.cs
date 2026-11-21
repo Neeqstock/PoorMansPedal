@@ -1,14 +1,19 @@
-﻿using System.Configuration;
-using System.Data;
 using System.Windows;
 
-namespace NITHtemplate
+namespace PedalForPoors
 {
     /// <summary>
     /// Interaction logic for App.xaml
     /// </summary>
     public partial class App : Application
     {
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
+            
+            // Ensure settings directory exists
+            var settings = Services.SettingsManager.Load();
+            Services.SettingsManager.Save(settings);
+        }
     }
-
 }

@@ -1,43 +1,221 @@
-# NITHtemplate
-*A template for the development of NITH applications.*
+# Pedal for Poors
 
-<div align="center">
-  <img src="NithLogo_Black_Trace.png" alt="NITH logo." width="150px"/>
-</div>
+A Windows application that turns a smartphone into a configurable control surface. The legacy path
+receives button presses from NITHphoneWrapper and converts them to keyboard shortcuts; the new
+**surface** lets the PC define the phone's screen and receives region-resolved multi-touch over Wi-Fi
+or USB.
 
-## Overview
-NITHtemplate provides a foundational structure for developing applications dedicated to accessibility for users with motor impairments, using the **NITH framework**. It is designed to facilitate the integration of various components, promoting a modular approach to development.
+> **Phase 0 surface is implemented.** The PC defines the screen, the phone renders it natively, and
+> the PC knows which region was touched. The legacy NITH button path below still works unchanged.
+> Architecture: [AGENTS.md](./AGENTS.md). Phase 0 results: [Surface/PHASE0.md](./Surface/PHASE0.md).
 
-## Contents
-NITHtemplate includes several key classes that developers should customize to fit their application needs.
-Some of the predefined contents (such as the placeholder settings in the *Setup* class) provide an example of usage.
+## Surface (Phase 0)
 
-### Rack
-The **Rack** serves as the central hub of the application. It maintains references to various modules and static objects required for operation. Think of it as a scaffold where all necessary components are organized and connected. Developers can edit this class and add new modules here, making it easy to manage dependencies and interactions between different parts of the application.
-Two key classes are MappingModule
+- **PC core:** `Surface/PedalForPoors.Surface.Core` — framing, messages, screen model, touch codecs.
+- **PC server:** `Surface/PedalForPoors.Surface.Server` — TCP **27300**, UDP discovery **27301**,
+  `adb reverse` lifecycle, hit-testing and pointer capture.
+- **WPF host:** starts the server and shows the access code, connected phones, and the last touched
+  region with its PC dispatch time.
+- **Android shell:** `android-surface/` — a native Kotlin app (no WebView, no Compose) that renders
+  the PC-supplied screen and sends binary multi-touch with local pressed feedback.
+- **Transports:** Wi-Fi (TCP to the PC's LAN IP) and USB (`adb reverse tcp:27300 tcp:27300`). USB is
+  probed first; Wi-Fi discovery or manual IP is the fallback.
+- **Auth:** a six-digit access code shown in the WPF Surface panel.
 
-### MappingModule
-The **MappingModule** is a placeholder for defining interaction strategies and mapping logic. For example, various variables that need some kind of processing, or shared values which should interact together, can be memorized and processed here. While it is optional, using this module allows developers to organize their interaction logic in a tidy manner.
+### Run it
 
-### RenderingModule
-The **RenderingModule** is dedicated to managing the graphical rendering operations within the application. It uses a *DispatcherTimer* to trigger rendering updates at specified intervals. This class encapsulates all rendering logic, providing a single point of control for visual output. Developers can customize the rendering behavior by implementing their rendering instructions in designated methods.
+```powershell
+dotnet build PedalForPoors.csproj
+.\bin\Debug\net9.0-windows\PedalForPoors.exe
+```
 
-### DefaultSetup
-The **DefaultSetup** class is responsible for initializing and configuring the application modules. It manages the creation of key components such as the MappingModule, RenderingModule, and port data receivers. This class also handles the connections between various modules, ensuring they can interact seamlessly. Additionally, it includes a cleanup method to properly dispose of resources when the application exits, promoting efficient resource management.
+```powershell
+cd android-surface
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat :app:assembleDebug
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
 
-## Getting Started
-To get started with NITHtemplate, developers can clone the repository and use this as a starting point for application development. 
+Enter the PC's IP and access code in the phone app, or press **USB** with the cable attached. The
+default Phase 0 screen is a 2×2 pad (`kick`, `snare`, `hat`, `clap`); the WPF log shows the region
+and PC dispatch time for every touch.
 
-### Dependencies
-Please clone also the following repositories, and place them in an adjacent folder:
+On first run, allow PedalForPoors through Windows Firewall for **TCP 27300** and **UDP 27301** on
+private networks, or Wi-Fi phones will not reach the surface.
 
-- **NITHlibrary**: https://github.com/LIMUNIMI/NITHlibrary
-- **NITHdmis**: https://github.com/LIMUNIMI/NITHdmis
-- **NITHemulation**: https://github.com/LIMUNIMI/NITHemulation
+Phase 0 is deliberately small: one hardcoded screen, no authoring UI, no action bindings yet. See
+[AGENTS.md](./AGENTS.md) for the phased plan.
 
-### Expanding the template
-Please refer to the [NITHlibrary](https://github.com/LIMUNIMI/NITHlibrary) instructions and documentation in order to understand how to use the NITH framework.
-A good starting point could be to declare new modules by modifying the code in the *Rack* class. Then, those modules can be instanced in the `DefaultSetup` class, while providing the necessary connections and settings. From there, developers can customize the modules according to their specific requirements.
+---
+
+## Features
+
+- **Receive Button Data**: Listens for UDP packets containing button press/release events from NITHphoneWrapper on smartphones
+- **Keyboard Emulation**: Simulates keyboard shortcuts using Windows SendInput API
+- **Configurable Shortcuts**: Map each button to any keyboard shortcut (e.g., Ctrl+C, Alt+Tab, F5)
+- **Device Discovery**: Find NITHphoneWrapper devices on the local network
+- **Minimal UI**: Clean interface showing connection status, configuration, and activity log
+- **Background Operation**: Can run minimized while processing button events
+
+## Architecture
+
+### Components
+
+- **ButtonPressBehavior**: NITH sensor behavior that processes button data from ExtraData field
+- **KeyboardEmulator**: Windows API wrapper for simulating keyboard input
+- **PhoneDiscoveryBehavior**: Device discovery behavior for finding phones
+- **SettingsManager**: JSON-based settings persistence
+- **MainWindow**: WPF interface for configuration and monitoring
+
+### Data Flow
+
+1. Smartphone with 2 buttons sends data via NITHphoneWrapper
+2. Data format in ExtraData: `"button1=true&button2=false"`
+3. PedalForPoors receives UDP packets on port 20103 (configurable)
+4. Parses button states using `NithSensorData.GetExtraData()`
+5. Detects state changes (press/release)
+6. Triggers Windows keyboard events via SendInput
+
+## Usage
+
+### Starting the Application
+
+1. Launch PedalForPoors
+2. Configure the listening port (default: 20103)
+3. Set keyboard shortcuts for Button 1 and Button 2
+4. Click "Save Settings"
+5. Click "Start Listening"
+
+### Device Discovery
+
+1. Click "Find Phone Devices" to discover NITHphoneWrapper devices
+2. The application will broadcast its IP address to discovered devices
+3. Devices will appear in the discovered devices list
+
+### Configuring Shortcuts
+
+Shortcuts are specified as text strings with modifiers and keys separated by `+`:
+
+**Examples:**
+- `Ctrl+C` - Copy
+- `Ctrl+V` - Paste
+- `Alt+Tab` - Switch windows
+- `Ctrl+Shift+A` - Modifier combination
+- `F5` - Single key
+- `Win+D` - Show desktop
+
+**Supported Modifiers:**
+- `Ctrl` or `Control`
+- `Shift`
+- `Alt`
+- `Win` or `Windows`
+
+**Supported Keys:**
+- Letters: A-Z
+- Numbers: 0-9
+- Function keys: F1-F12
+- Special keys: Enter, Tab, Esc, Space, Backspace, Delete, etc.
+- Arrow keys: Left, Up, Right, Down
+- Navigation: Home, End, PageUp, PageDown
+
+## Configuration
+
+Settings are stored in JSON format at:
+```
+%AppData%/PedalForPoors/settings.json
+```
+
+Example configuration:
+```json
+{
+  "Port": 20103,
+  "Button1Shortcut": "Ctrl+C",
+  "Button2Shortcut": "Ctrl+V"
+}
+```
+
+## Requirements
+
+- Windows (uses Windows SendInput API)
+- .NET 9.0
+- NITHlibrary
+- NITHdmis (optional)
+
+## Technical Details
+
+### Button State Detection
+
+The application tracks button states and triggers keyboard events only on state changes:
+
+| Previous State | Current State | Action |
+|---------------|---------------|--------|
+| false (released) | true (pressed) | Key DOWN |
+| true (pressed) | false (released) | Key UP |
+| false | false | No action |
+| true | true | No action |
+
+This ensures proper key press/release simulation, allowing held buttons to work correctly.
+
+### Network Protocol
+
+- **UDP Port**: 20103 (configurable)
+- **Data Format**: NITH sensor data with ExtraData containing button states
+- **Button Parameters**: `button1=true/false`, `button2=true/false`
+
+### Discovery Protocol
+
+- Uses `NithDeviceDiscoveryService` from NITHlibrary
+- Broadcasts discovery messages to find NITHphoneWrapper devices
+- Sends local IP address to discovered devices
+- Discovery port: From `NithWrappersDevicePorts.NITHphoneWrapper` (21103)
+
+## Development
+
+### Project Structure
+
+```
+PedalForPoors/
+??? Behaviors/
+?   ??? ButtonPressBehavior.cs       # Button event handler
+?   ??? PhoneDiscoveryBehavior.cs    # Device discovery
+??? Models/
+?   ??? AppSettings.cs               # Settings model
+??? Services/
+?   ??? KeyboardEmulator.cs          # Windows API wrapper
+?   ??? SettingsManager.cs           # JSON persistence
+??? App.xaml / App.xaml.cs           # Application entry
+??? MainWindow.xaml / MainWindow.xaml.cs  # Main UI
+??? IMPLEMENTATION_PLAN.md           # Detailed implementation plan
+```
+
+### Building
+
+```bash
+dotnet build
+```
+
+### Running
+
+```bash
+dotnet run
+```
+
+## Future Enhancements
+
+- System tray support with context menu
+- Multiple button mappings (more than 2 buttons)
+- Macro support (sequences of keys)
+- Application-specific profiles
+- Visual feedback overlay on button press
+- Statistics/logging of button usage
+- Hotkey to enable/disable listening
 
 ## License
-NITHtemplate is licensed under the [MIT License](LICENSE).
+
+[Your License Here]
+
+## Credits
+
+Built using:
+- NITHlibrary - NITH sensor framework
+- NITHdmis - DMIS framework
