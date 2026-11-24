@@ -22,6 +22,7 @@
     <ProjectReference Include="..\NITHdmis\NITHdmis.csproj" />
     <ProjectReference Include="..\NITHlibrary\NITHlibrary.csproj" />
     <ProjectReference Include="..\NITHemulation\NITHemulation.csproj" />
+    <ProjectReference Include="Surface\PedalForPoors.Host\PedalForPoors.Host.csproj" />
     <ProjectReference Include="Surface\PedalForPoors.Surface.Core\PedalForPoors.Surface.Core.csproj" />
     <ProjectReference Include="Surface\PedalForPoors.Surface.Server\PedalForPoors.Surface.Server.csproj" />
   </ItemGroup>

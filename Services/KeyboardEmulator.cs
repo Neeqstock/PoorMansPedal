@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PedalForPoors.Host;
 using WindowsInput;
 using WindowsInput.Native;
 
@@ -10,9 +11,11 @@ namespace PedalForPoors.Services
     /// Emulates keyboard input using InputSimulatorPlus library.
     /// This provides reliable keyboard simulation across different Windows versions.
     /// </summary>
-    public class KeyboardEmulator
+    public class KeyboardEmulator : IKeyboardBackend
     {
         private readonly InputSimulator _inputSimulator;
+        private readonly HashSet<VirtualKeyCode> _held = new();
+        private readonly object _heldLock = new();
 
         /// <summary>
         /// Initializes a new instance of the KeyboardEmulator.
@@ -20,6 +23,98 @@ namespace PedalForPoors.Services
         public KeyboardEmulator()
         {
             _inputSimulator = new InputSimulator();
+        }
+
+        public string Description => "Windows (InputSimulatorPlus/SendInput)";
+
+        public bool IsAvailable => true;
+
+        /// <summary>
+        /// Interface entry point: same behaviour as <see cref="SimulateKeystroke"/>.
+        /// </summary>
+        public void SendShortcut(string shortcut) => SimulateKeystroke(shortcut);
+
+        /// <summary>
+        /// Presses every key of the shortcut and leaves them down. Modifiers go down first.
+        /// </summary>
+        public void ShortcutDown(string shortcut)
+        {
+            var keys = ParseShortcut(shortcut);
+            if (keys.Count == 0)
+                return;
+
+            lock (_heldLock)
+            {
+                foreach (var key in keys.Where(IsModifierKey))
+                {
+                    _inputSimulator.Keyboard.KeyDown(key);
+                    _held.Add(key);
+                }
+
+                foreach (var key in keys.Where(k => !IsModifierKey(k)))
+                {
+                    _inputSimulator.Keyboard.KeyDown(key);
+                    _held.Add(key);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Releases every key of the shortcut. Regular keys go up before the modifiers.
+        /// </summary>
+        public void ShortcutUp(string shortcut)
+        {
+            var keys = ParseShortcut(shortcut);
+            if (keys.Count == 0)
+                return;
+
+            lock (_heldLock)
+            {
+                for (int i = keys.Count - 1; i >= 0; i--)
+                {
+                    if (IsModifierKey(keys[i]))
+                        continue;
+
+                    _inputSimulator.Keyboard.KeyUp(keys[i]);
+                    _held.Remove(keys[i]);
+                }
+
+                for (int i = keys.Count - 1; i >= 0; i--)
+                {
+                    if (!IsModifierKey(keys[i]))
+                        continue;
+
+                    _inputSimulator.Keyboard.KeyUp(keys[i]);
+                    _held.Remove(keys[i]);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Releases anything still held so no key gets stuck on shutdown.
+        /// </summary>
+        public void ReleaseAll()
+        {
+            lock (_heldLock)
+            {
+                foreach (var key in _held.ToArray())
+                {
+                    try
+                    {
+                        _inputSimulator.Keyboard.KeyUp(key);
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                _held.Clear();
+            }
+        }
+
+        public void Dispose()
+        {
+            ReleaseAll();
         }
 
         /// <summary>

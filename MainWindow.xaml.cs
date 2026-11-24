@@ -7,6 +7,8 @@ using ConsoleEmulation;
 using NITHlibrary.Nith.Module;
 using NITHlibrary.Tools.Ports;
 using NITHlibrary.Tools.Ports.Discovery;
+using PedalForPoors.Host;
+using PedalForPoors.Services;
 using PedalForPoors.Surface.Core.Protocol;
 using PedalForPoors.Surface.Server;
 
@@ -17,12 +19,13 @@ namespace PedalForPoors
     /// </summary>
     public partial class MainWindow : Window
     {
-        private Models.AppSettings _settings = null!;
+        private AppSettings _settings = null!;
         private NithModule? _nithModule;
         private UDPreceiver? _udpReceiver;
         private Behaviors.ButtonPressBehavior? _buttonBehavior;
         private NithDeviceDiscoveryService? _discoveryService;
-        private Services.SurfaceHost? _surfaceHost;
+        private SurfaceHost? _surfaceHost;
+        private ActionResolver? _surfaceActions;
         private bool _isRunning = false;
 
         public MainWindow()
@@ -38,7 +41,7 @@ namespace PedalForPoors
 
         private void LoadSettings()
         {
-            _settings = Services.SettingsManager.Load();
+            _settings = SettingsManager.Load();
             PortTextBox.Text = _settings.Port.ToString();
             Button1ShortcutTextBox.Text = _settings.Button1Shortcut;
             Button2ShortcutTextBox.Text = _settings.Button2Shortcut;
@@ -46,7 +49,7 @@ namespace PedalForPoors
             if (string.IsNullOrWhiteSpace(_settings.SurfaceAccessCode))
             {
                 _settings.SurfaceAccessCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-                Services.SettingsManager.Save(_settings);
+                SettingsManager.Save(_settings);
             }
 
             SurfaceAccessCodeTextBlock.Text = _settings.SurfaceAccessCode;
@@ -104,7 +107,7 @@ namespace PedalForPoors
             _settings.Button1Shortcut = Button1ShortcutTextBox.Text;
             _settings.Button2Shortcut = Button2ShortcutTextBox.Text;
             
-            Services.SettingsManager.Save(_settings);
+            SettingsManager.Save(_settings);
             
             // Update behavior if running
             if (_buttonBehavior != null)
@@ -120,7 +123,7 @@ namespace PedalForPoors
             if (int.TryParse(PortTextBox.Text, out int port) && port > 0 && port <= 65535)
             {
                 _settings.Port = port;
-                Services.SettingsManager.Save(_settings);
+                SettingsManager.Save(_settings);
                 LogMessage($"Port set to {port}. Restart listening to apply changes.");
             }
             else
@@ -208,15 +211,22 @@ namespace PedalForPoors
         {
             try
             {
-                _surfaceHost = new Services.SurfaceHost(
+                _surfaceHost = new SurfaceHost(
                     _settings.SurfacePort,
                     _settings.SurfaceAccessCode,
                     LogMessage);
 
+                _surfaceHost.Screen = ScreenLoader.Load(_settings.ScreenPath, LogMessage);
                 _surfaceHost.SessionConnected += _ => RefreshSurfaceSessions();
                 _surfaceHost.SessionDisconnected += _ => RefreshSurfaceSessions();
                 _surfaceHost.SessionResized += _ => RefreshSurfaceSessions();
                 _surfaceHost.RegionTouched += OnSurfaceRegionTouched;
+
+                _surfaceActions = new ActionResolver(
+                    KeyboardProfileLoader.Resolve(null, _settings),
+                    new KeyboardEmulator());
+                _surfaceHost.RegionTouched += _surfaceActions.Handle;
+
                 _surfaceHost.Start();
 
                 SurfaceStatusIndicator.Fill = new SolidColorBrush(Colors.Green);
@@ -224,6 +234,7 @@ namespace PedalForPoors
                 SurfaceAccessCodeTextBlock.Text = _settings.SurfaceAccessCode;
 
                 LogMessage($"Surface server listening on TCP {_settings.SurfacePort} (UDP discovery 27301)");
+                LogMessage($"Surface actions: profile '{_surfaceActions.Profile.Name}', backend: {_surfaceActions.Backend.Description}");
             }
             catch (Exception ex)
             {
@@ -239,6 +250,21 @@ namespace PedalForPoors
                 SurfaceStatusIndicator.Fill = new SolidColorBrush(Colors.Red);
                 SurfaceStatusTextBlock.Text = "Error";
                 LogMessage($"Error starting surface server: {ex.Message}");
+            }
+        }
+
+        private void EditProfile_Click(object sender, RoutedEventArgs e)
+        {
+            string path = string.IsNullOrWhiteSpace(_settings.KeyboardProfilePath)
+                ? KeyboardProfileLoader.DefaultPath
+                : _settings.KeyboardProfilePath;
+
+            var editor = new ProfileEditorWindow(KeyboardProfileLoader.Resolve(null, _settings), path) { Owner = this };
+
+            if (editor.ShowDialog() == true && editor.SavedProfile is { } profile)
+            {
+                _surfaceActions?.SetProfile(profile);
+                LogMessage($"Keyboard profile '{profile.Name}' saved to {path}");
             }
         }
 
@@ -339,6 +365,9 @@ namespace PedalForPoors
             StopListening();
             _discoveryService?.Stop();
             _discoveryService?.Dispose();
+
+            _surfaceActions?.Dispose();
+            _surfaceActions = null;
 
             try
             {

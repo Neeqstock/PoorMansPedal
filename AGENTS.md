@@ -6,7 +6,10 @@ order of work.
 
 > **Status:** architecture locked. Phase 0 (connection spine + latency baseline) is complete for USB
 > and the emulator Wi-Fi/NAT path; a physical Wi-Fi phone is still pending. Phase 2 (transport
-> hardening) is the next build step. Results: [Surface/PHASE0.md](./Surface/PHASE0.md).
+> hardening) is the next build step. A cross-platform host split landed: the surface server now also
+> runs as a Linux console daemon with a `uinput` keyboard backend and JSON region→shortcut profiles
+> (implemented and verified with real `uinput` events). Results:
+> [Surface/PHASE0.md](./Surface/PHASE0.md).
 > **Supersedes:** the earlier SuperDisplay/Sunshine Phase 0 and the WebView/PWA shell proposal. See
 > [Superseded decisions](#superseded-decisions).
 
@@ -57,7 +60,8 @@ Everything after `^` is free-form `key=value&key=value`, parsed by `NithSensorDa
 
 **Surface (Phase 0) is implemented.** `Surface/` holds the UI-free protocol core and server; the WPF
 app hosts it and shows the access code, sessions, and last touch; `android-surface/` is the native
-Kotlin client. The legacy UDP path below is untouched. See
+Kotlin client. The same server also runs headless through `Surface/PedalForPoors.Daemon` on Linux.
+The legacy UDP path below is untouched. See
 [Surface/PHASE0.md](./Surface/PHASE0.md) for the validated behaviour and measured latency.
 
 **What exists today**
@@ -462,6 +466,8 @@ PedalForPoors/
   Surface/
     PedalForPoors.Surface.Core/        protocol, framing, screen model (net9.0, no UI)
     PedalForPoors.Surface.Server/      listener, sessions, discovery, adb (net9.0)
+    PedalForPoors.Host/                shared settings + server bootstrap (net9.0, no UI)
+    PedalForPoors.Daemon/              console daemon for Linux/headless (net9.0)
   android-surface/                     new Kotlin app, from scratch
     app/src/main/java/…/
       MainActivity.kt                  single Activity, immersive, keep-awake

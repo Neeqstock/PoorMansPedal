@@ -1,0 +1,5 @@
+# Lets members of the "input" group open /dev/uinput, so pedalforpoorsd can inject keys.
+# Install: sudo cp 99-pedalforpoors.rules /etc/udev/rules.d/
+#          sudo udevadm control --reload-rules && sudo udevadm trigger /dev/uinput
+#          sudo usermod -aG input "$USER"   (then log out and back in)
+KERNEL=="uinput", SUBSYSTEM=="misc", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"

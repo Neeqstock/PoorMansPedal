@@ -1,4 +1,5 @@
 using System.Windows;
+using PedalForPoors.Host;
 
 namespace PedalForPoors
 {
@@ -12,8 +13,8 @@ namespace PedalForPoors
             base.OnStartup(e);
             
             // Ensure settings directory exists
-            var settings = Services.SettingsManager.Load();
-            Services.SettingsManager.Save(settings);
+            var settings = SettingsManager.Load();
+            SettingsManager.Save(settings);
         }
     }
 }

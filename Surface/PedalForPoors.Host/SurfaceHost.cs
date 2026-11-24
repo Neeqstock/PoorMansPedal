@@ -1,18 +1,21 @@
 using PedalForPoors.Surface.Core.Screens;
 using PedalForPoors.Surface.Server;
 
-namespace PedalForPoors.Services;
+namespace PedalForPoors.Host;
 
 /// <summary>
-/// Owns the surface server for the WPF host and provides the Phase 0 default screen.
+/// Owns the surface server and provides the default screen.
+/// This type is UI-free and cross-platform so the WPF app and the console daemon can share it.
 /// </summary>
 public sealed class SurfaceHost : IAsyncDisposable
 {
     private readonly SurfaceServer _server;
 
+    /// <summary>
+    /// Convenience constructor used by the WPF host: fixed discovery port, discovery and adb enabled.
+    /// </summary>
     public SurfaceHost(int port, string? accessCode, Action<string> log)
-    {
-        _server = new SurfaceServer(new SurfaceServerOptions
+        : this(new SurfaceServerOptions
         {
             Port = port,
             DiscoveryPort = 27301,
@@ -20,7 +23,16 @@ public sealed class SurfaceHost : IAsyncDisposable
             AccessCode = string.IsNullOrWhiteSpace(accessCode) ? null : accessCode,
             EnableDiscovery = true,
             EnableAdbTunnel = true,
-        }, log);
+        }, log)
+    {
+    }
+
+    /// <summary>
+    /// Full constructor, for callers that want to control discovery, adb, and timeouts.
+    /// </summary>
+    public SurfaceHost(SurfaceServerOptions options, Action<string> log)
+    {
+        _server = new SurfaceServer(options, log);
 
         _server.SessionConnected += (_, session) => SessionConnected?.Invoke(session);
         _server.SessionDisconnected += (_, session) => SessionDisconnected?.Invoke(session);
@@ -35,15 +47,25 @@ public sealed class SurfaceHost : IAsyncDisposable
 
     public IReadOnlyCollection<SurfaceSession> Sessions => _server.Sessions;
 
+    public string? AccessCode => _server.AccessCode;
+
+    /// <summary>
+    /// Screen shown to phones. Set before <see cref="Start"/>; null uses <see cref="CreateDefaultScreen"/>.
+    /// </summary>
+    public ScreenDefinition? Screen { get; set; }
+
     public void Start()
     {
-        _server.SetDefaultScreen(CreateDefaultScreen());
+        _server.SetDefaultScreen(Screen ?? CreateDefaultScreen());
         _server.Start();
     }
 
     public ValueTask DisposeAsync() => _server.DisposeAsync();
 
-    private static ScreenDefinition CreateDefaultScreen() => new()
+    /// <summary>
+    /// The Phase 0 default screen, kept here so every host renders the same thing.
+    /// </summary>
+    public static ScreenDefinition CreateDefaultScreen() => new()
     {
         Id = "phase0",
         Revision = 1,

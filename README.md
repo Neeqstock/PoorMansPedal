@@ -1,9 +1,9 @@
 # Pedal for Poors
 
-A Windows application that turns a smartphone into a configurable control surface. The legacy path
+A control-surface app that turns a smartphone into a PC-defined touch panel. The legacy path
 receives button presses from NITHphoneWrapper and converts them to keyboard shortcuts; the new
 **surface** lets the PC define the phone's screen and receives region-resolved multi-touch over Wi-Fi
-or USB.
+or USB. The surface server runs on Windows (WPF UI) and on Linux (console daemon).
 
 > **Phase 0 surface is implemented.** The PC defines the screen, the phone renders it natively, and
 > the PC knows which region was touched. The legacy NITH button path below still works unchanged.
@@ -14,6 +14,10 @@ or USB.
 - **PC core:** `Surface/PedalForPoors.Surface.Core` — framing, messages, screen model, touch codecs.
 - **PC server:** `Surface/PedalForPoors.Surface.Server` — TCP **27300**, UDP discovery **27301**,
   `adb reverse` lifecycle, hit-testing and pointer capture.
+- **PC host:** `Surface/PedalForPoors.Host` — shared, UI-free settings, server bootstrap, and the
+  default screen. No Windows dependency.
+- **Linux/headless host:** `Surface/PedalForPoors.Daemon` — console daemon (`pedalforpoorsd`) that
+  runs the same server on Linux or Windows without the WPF UI.
 - **WPF host:** starts the server and shows the access code, connected phones, and the last touched
   region with its PC dispatch time.
 - **Android shell:** `android-surface/` — a native Kotlin app (no WebView, no Compose) that renders
@@ -29,6 +33,15 @@ dotnet build PedalForPoors.csproj
 .\bin\Debug\net9.0-windows\PedalForPoors.exe
 ```
 
+On Linux (or any OS with the .NET 9 SDK), run the console daemon instead:
+
+```bash
+dotnet run --project Surface/PedalForPoors.Daemon
+```
+
+The daemon prints the LAN address and the access code, then logs sessions and region touches. The
+access code is persisted in the shared settings file, so the WPF host and the daemon agree.
+
 ```powershell
 cd android-surface
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
@@ -43,7 +56,60 @@ and PC dispatch time for every touch.
 On first run, allow PedalForPoors through Windows Firewall for **TCP 27300** and **UDP 27301** on
 private networks, or Wi-Fi phones will not reach the surface.
 
-Phase 0 is deliberately small: one hardcoded screen, no authoring UI, no action bindings yet. See
+### Keyboard actions
+
+Touching a region can fire a keyboard shortcut. Bindings are by region id, defined in a JSON profile:
+
+```json
+{
+  "name": "my-profile",
+  "regions": {
+    "kick":  { "shortcut": "J", "mode": "hold" },
+    "snare": { "shortcut": "Ctrl+Shift+K", "mode": "tap" }
+  }
+}
+```
+
+- `tap` fires on touch-down (key held for `--tap-ms`, default 6 ms); `hold` presses on down and
+  releases on up or cancel.
+- Profile lookup order: `--profile`, `KeyboardProfilePath` in `settings.json`,
+  `keyboard-profile.json` in the settings folder, then the built-in `drums` profile
+  (kick→J, snare→K, hat→L, clap→P). The WPF **Edit keyboard profile...** button edits and saves the
+  profile and applies it immediately.
+- A region can carry its own action in the screen JSON; it wins over the profile entry. Phones
+  ignore the field:
+
+```json
+{ "id": "custom", "rev": 1, "regions": [
+  { "id": "a", "rect": [0, 0, 0.5, 1], "label": "A",
+    "action": { "type": "keyboard", "shortcut": "Ctrl+Shift+K", "mode": "tap" } } ] }
+```
+
+  Load it with `--screen <path>` or `ScreenPath` in `settings.json`.
+
+### MIDI actions
+
+A region can send MIDI instead of a keystroke: note on at touch-down, note off at release.
+
+```json
+"action": { "type": "midi", "note": 64, "channel": 3, "velocity": 90 }
+```
+
+`note` and `velocity` are 0–127 and `channel` is 1–16 (defaults: 60, 1, 100). On Linux the daemon
+publishes an ALSA sequencer port named `PedalForPoors`; connect it to a synth or DAW with
+`aconnect` or the app's own MIDI routing. Option: `--midi auto|alsa|dry-run|none`. There is no
+Windows MIDI backend yet (the WPF host ignores MIDI actions).
+- Backends implement `IKeyboardBackend`: Windows `SendInput` (WPF host), Linux `uinput`, a dry-run
+  logger, and a null backend. `SurfaceHost.RegionTouched` is raised on the session read task, so
+  handlers must not block.
+
+Daemon options: `--keyboard auto|uinput|dry-run|none`, `--tap-ms <n>`, `--profile <path>`, `--screen <path>`.
+
+On Linux the daemon writes directly to `/dev/uinput` (lowest latency, works on X11 and Wayland). It
+needs permission: install [99-pedalforpoors.rules](./Surface/PedalForPoors.Daemon/99-pedalforpoors.rules)
+and add your user to the `input` group. Without it, `--keyboard auto` falls back to dry-run.
+
+Phase 0 is deliberately small: one hardcoded screen and no authoring UI. See
 [AGENTS.md](./AGENTS.md) for the phased plan.
 
 ---
@@ -136,7 +202,8 @@ Example configuration:
 
 ## Requirements
 
-- Windows (uses Windows SendInput API)
+- Windows for the WPF UI (uses Windows SendInput API for keyboard emulation)
+- Linux for the console daemon (surface server and `uinput` key injection; see Keyboard actions)
 - .NET 9.0
 - NITHlibrary
 - NITHdmis (optional)
@@ -175,17 +242,20 @@ This ensures proper key press/release simulation, allowing held buttons to work 
 
 ```
 PedalForPoors/
-??? Behaviors/
-?   ??? ButtonPressBehavior.cs       # Button event handler
-?   ??? PhoneDiscoveryBehavior.cs    # Device discovery
-??? Models/
-?   ??? AppSettings.cs               # Settings model
-??? Services/
-?   ??? KeyboardEmulator.cs          # Windows API wrapper
-?   ??? SettingsManager.cs           # JSON persistence
-??? App.xaml / App.xaml.cs           # Application entry
-??? MainWindow.xaml / MainWindow.xaml.cs  # Main UI
-??? IMPLEMENTATION_PLAN.md           # Detailed implementation plan
+├── Behaviors/
+│   ├── ButtonPressBehavior.cs       # Button event handler
+│   └── PhoneDiscoveryBehavior.cs    # Device discovery
+├── Services/
+│   └── KeyboardEmulator.cs          # Windows API wrapper
+├── Surface/
+│   ├── PedalForPoors.Surface.Core/   # Protocol, framing, screen model (net9.0)
+│   ├── PedalForPoors.Surface.Server/ # TCP/UDP server, sessions, adb (net9.0)
+│   ├── PedalForPoors.Host/           # Shared settings + server bootstrap (net9.0)
+│   └── PedalForPoors.Daemon/         # Console daemon for Linux/headless (net9.0)
+├── android-surface/                  # Native Kotlin client
+├── App.xaml / App.xaml.cs            # Application entry
+├── MainWindow.xaml / MainWindow.xaml.cs  # Main UI (Windows)
+└── IMPLEMENTATION_PLAN.md            # Detailed implementation plan
 ```
 
 ### Building

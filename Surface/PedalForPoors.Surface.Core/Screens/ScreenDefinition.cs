@@ -38,4 +38,26 @@ public sealed class RegionDefinition
     [JsonPropertyName("label")] public string? Label { get; set; }
     [JsonPropertyName("labelColor")] public string LabelColor { get; set; } = "#FFFFFF";
     [JsonPropertyName("labelSize")] public double LabelSize { get; set; } = 0.12;
+
+    /// <summary>
+    /// Optional PC-side action fired when the region is touched. Phones ignore this field.
+    /// </summary>
+    [JsonPropertyName("action")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ActionDefinition? Action { get; set; }
+}
+
+/// <summary>
+/// What happens on the PC when a region is touched. <see cref="Type"/> is "keyboard" (uses
+/// <see cref="Shortcut"/> and <see cref="Mode"/>, "tap" or "hold") or "midi" (note on at touch-down,
+/// note off at release, using <see cref="Note"/>, <see cref="Channel"/> 1-16 and <see cref="Velocity"/>).
+/// </summary>
+public sealed class ActionDefinition
+{
+    [JsonPropertyName("type")] public string Type { get; set; } = "keyboard";
+    [JsonPropertyName("shortcut")] public string Shortcut { get; set; } = string.Empty;
+    [JsonPropertyName("mode")] public string Mode { get; set; } = "tap";
+    [JsonPropertyName("note")] public int Note { get; set; } = 60;
+    [JsonPropertyName("channel")] public int Channel { get; set; } = 1;
+    [JsonPropertyName("velocity")] public int Velocity { get; set; } = 100;
 }
