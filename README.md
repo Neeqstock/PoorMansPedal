@@ -20,7 +20,7 @@ or USB. The surface server runs on Windows (WPF UI) and on Linux (console daemon
   runs the same server on Linux or Windows without the WPF UI.
 - **WPF host:** starts the server and shows the access code, connected phones, and the last touched
   region with its PC dispatch time.
-- **Android shell:** `android-surface/` — a native Kotlin app (no WebView, no Compose) that renders
+- **Android shell:** `android-surface/` — a native Kotlin app (no WebView, no Compose), locked to landscape, that renders
   the PC-supplied screen and sends binary multi-touch with local pressed feedback.
 - **Transports:** Wi-Fi (TCP to the PC's LAN IP) and USB (`adb reverse tcp:27300 tcp:27300`). USB is
   probed first; Wi-Fi discovery or manual IP is the fallback.
@@ -41,6 +41,16 @@ dotnet run --project Surface/PedalForPoors.Daemon
 
 The daemon prints the LAN address and the access code, then logs sessions and region touches. The
 access code is persisted in the shared settings file, so the WPF host and the daemon agree.
+
+Open **http://127.0.0.1:27302/** on the PC to use Surface Studio. The Devices panel shows the
+active access code for connecting phones. Choose two or four pads,
+edit their shortcuts and tap/hold modes, and select **Salva e invia**. The labels and actions
+update on connected phones; the profile and layout are saved for the next start. The page is
+available only locally and includes Pico CSS without requiring an internet connection.
+
+The daemon needs the .NET 9 ASP.NET Core runtime as well as .NET. Use `--web-port <n>` to
+change the local UI port or `--no-web` to disable it. An explicit custom screen (`--screen` or
+`ScreenPath`) is left unchanged, so the built-in layout editor is disabled while it is active.
 
 ```powershell
 cd android-surface
@@ -87,6 +97,9 @@ Touching a region can fire a keyboard shortcut. Bindings are by region id, defin
 
   Load it with `--screen <path>` or `ScreenPath` in `settings.json`.
 
+  The built-in surface uses a wood background and dark pads. Custom screen JSON can opt in with
+  `"backgroundTexture": "wood"`; older clients ignore this field and use the `background` color.
+
 ### MIDI actions
 
 A region can send MIDI instead of a keystroke: note on at touch-down, note off at release.
@@ -99,6 +112,16 @@ A region can send MIDI instead of a keystroke: note on at touch-down, note off a
 publishes an ALSA sequencer port named `PedalForPoors`; connect it to a synth or DAW with
 `aconnect` or the app's own MIDI routing. Option: `--midi auto|alsa|dry-run|none`. There is no
 Windows MIDI backend yet (the WPF host ignores MIDI actions).
+
+If several touches hold the same channel and note, only the first sends note-on and the last
+release sends note-off. Disconnecting a phone releases its held notes without interrupting
+notes still held by another phone.
+
+Run the MIDI lifecycle tests with:
+
+```bash
+dotnet run --project Surface/PedalForPoors.Surface.Tests
+```
 - Backends implement `IKeyboardBackend`: Windows `SendInput` (WPF host), Linux `uinput`, a dry-run
   logger, and a null backend. `SurfaceHost.RegionTouched` is raised on the session read task, so
   handlers must not block.
@@ -287,5 +310,9 @@ dotnet run
 ## Credits
 
 Built using:
+- [Pico CSS](https://picocss.com/) 2.1.1 — MIT license; see
+  [PICO-LICENSE.md](./Surface/PedalForPoors.Daemon/Web/PICO-LICENSE.md).
+- [Caveat](https://github.com/googlefonts/caveat) — SIL Open Font License 1.1; see
+  [CAVEAT-LICENSE.txt](./Surface/PedalForPoors.Daemon/Web/CAVEAT-LICENSE.txt).
 - NITHlibrary - NITH sensor framework
 - NITHdmis - DMIS framework

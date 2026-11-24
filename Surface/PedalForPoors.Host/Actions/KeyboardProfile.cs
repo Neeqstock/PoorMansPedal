@@ -12,4 +12,10 @@ public sealed class KeyboardProfile
 
     [JsonPropertyName("regions")]
     public Dictionary<string, ActionBinding> Regions { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    [JsonPropertyName("surfaceLayout")]
+    public string SurfaceLayout { get; set; } = "four";
+
+    [JsonPropertyName("surfaceRevision")]
+    public int SurfaceRevision { get; set; } = 1;
 }

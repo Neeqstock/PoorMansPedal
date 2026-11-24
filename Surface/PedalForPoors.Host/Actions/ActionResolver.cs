@@ -13,8 +13,9 @@ public sealed class ActionResolver : IDisposable
     private KeyboardProfile _profile;
     private readonly IKeyboardBackend _backend;
     private readonly IMidiBackend _midi;
-    private readonly Dictionary<(string Device, byte Pointer), string> _held = new();
-    private readonly Dictionary<(string Device, byte Pointer), (int Channel, int Note)> _heldNotes = new();
+    private readonly Dictionary<(Guid Session, byte Pointer), string> _held = new();
+    private readonly Dictionary<(Guid Session, byte Pointer), (int Channel, int Note)> _heldNotes = new();
+    private readonly Dictionary<(int Channel, int Note), int> _noteCounts = new();
     private readonly object _lock = new();
     private bool _disposed;
 
@@ -40,12 +41,21 @@ public sealed class ActionResolver : IDisposable
 
     public void Handle(SurfaceRegionEventArgs e)
     {
-        var key = (e.Session.DeviceId, e.Sample.PointerId);
+        var key = (e.Session.Id, e.Sample.PointerId);
 
         lock (_lock)
         {
-            if (_disposed)
+            if (_disposed || e.Session.IsClosed)
                 return;
+
+            if (e.Sample.Action is TouchAction.Up or TouchAction.Cancel)
+            {
+                Release(key);
+                return;
+            }
+
+            if (e.Sample.Action == TouchAction.Down)
+                Release(key);
 
             if (e.Region.Action is { } midiAction && string.Equals(midiAction.Type, "midi", StringComparison.OrdinalIgnoreCase))
             {
@@ -55,13 +65,8 @@ public sealed class ActionResolver : IDisposable
 
             ActionBinding? binding = Resolve(e.Region);
 
-            // Releases must work even when the binding no longer resolves.
             if (binding is null || string.IsNullOrWhiteSpace(binding.Shortcut))
-            {
-                if (e.Sample.Action is TouchAction.Up or TouchAction.Cancel)
-                    Release(key);
                 return;
-            }
 
             switch (e.Sample.Action)
             {
@@ -77,11 +82,21 @@ public sealed class ActionResolver : IDisposable
                     }
                     break;
 
-                case TouchAction.Up:
-                case TouchAction.Cancel:
-                    Release(key);
-                    break;
             }
+        }
+    }
+
+    public void ReleaseSession(SurfaceSession session)
+    {
+        lock (_lock)
+        {
+            if (_disposed)
+                return;
+
+            foreach (var key in _held.Keys.Where(key => key.Session == session.Id).ToArray())
+                Release(key);
+            foreach (var key in _heldNotes.Keys.Where(key => key.Session == session.Id).ToArray())
+                Release(key);
         }
     }
 
@@ -94,27 +109,35 @@ public sealed class ActionResolver : IDisposable
         return _profile.Regions.TryGetValue(region.Id, out ActionBinding? binding) ? binding : null;
     }
 
-    private void Release((string Device, byte Pointer) key)
+    private void Release((Guid Session, byte Pointer) key)
     {
         if (_held.Remove(key, out string? shortcut))
             _backend.ShortcutUp(shortcut);
 
-        if (_heldNotes.Remove(key, out var note))
-            _midi.NoteOff(note.Channel, note.Note);
+        if (_heldNotes.TryGetValue(key, out var note))
+        {
+            int count = _noteCounts[note];
+            if (count == 1)
+            {
+                _midi.NoteOff(note.Channel, note.Note);
+                _noteCounts.Remove(note);
+            }
+            else
+                _noteCounts[note] = count - 1;
+            _heldNotes.Remove(key);
+        }
     }
 
-    private void HandleMidi((string Device, byte Pointer) key, ActionDefinition action, TouchAction touch)
+    private void HandleMidi((Guid Session, byte Pointer) key, ActionDefinition action, TouchAction touch)
     {
         switch (touch)
         {
             case TouchAction.Down:
-                _midi.NoteOn(action.Channel, action.Note, action.Velocity);
-                _heldNotes[key] = (action.Channel, action.Note);
-                break;
-
-            case TouchAction.Up:
-            case TouchAction.Cancel:
-                Release(key);
+                var note = (Channel: Math.Clamp(action.Channel, 1, 16), Note: Math.Clamp(action.Note, 0, 127));
+                if (!_noteCounts.TryGetValue(note, out int count))
+                    _midi.NoteOn(note.Channel, note.Note, action.Velocity);
+                _noteCounts[note] = count + 1;
+                _heldNotes[key] = note;
                 break;
         }
     }
@@ -134,10 +157,11 @@ public sealed class ActionResolver : IDisposable
 
             _held.Clear();
 
-            foreach (var note in _heldNotes.Values)
+            foreach (var note in _noteCounts.Keys)
                 _midi.NoteOff(note.Channel, note.Note);
 
             _heldNotes.Clear();
+            _noteCounts.Clear();
             _backend.ReleaseAll();
             _backend.Dispose();
             _midi.AllNotesOff();

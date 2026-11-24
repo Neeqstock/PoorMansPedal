@@ -10,6 +10,9 @@ public sealed class ScreenDefinition
     [JsonPropertyName("id")] public string Id { get; set; } = string.Empty;
     [JsonPropertyName("rev")] public int Revision { get; set; }
     [JsonPropertyName("background")] public string Background { get; set; } = "#101014";
+    [JsonPropertyName("backgroundTexture")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BackgroundTexture { get; set; }
     [JsonPropertyName("regions")] public List<RegionDefinition> Regions { get; set; } = [];
 
     /// <summary>

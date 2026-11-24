@@ -95,14 +95,14 @@ class MainActivity : Activity() {
         }
 
         rttText = TextView(this).apply {
-            setTextColor(0xFF9AD1FF.toInt())
+            setTextColor(0xFF8FC4BB.toInt())
             textSize = 12f
             setPadding(dp(12), 0, 0, 0)
         }
 
         val setupButton = TextView(this).apply {
             text = "SETUP"
-            setTextColor(0xFFE0C23B.toInt())
+            setTextColor(0xFFDAB982.toInt())
             textSize = 11f
             setPadding(dp(12), dp(6), dp(4), dp(6))
             setOnClickListener { toggleSetup() }
@@ -140,9 +140,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(16), dp(18), dp(16))
             background = GradientDrawable().apply {
-                setColor(0xF015151A.toInt())
-                cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), 0xFF34343F.toInt())
+                setColor(0xF0050505.toInt())
+                setStroke(dp(3), 0xFFB88D53.toInt())
             }
         }
 

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Threading.Channels;
 using PedalForPoors.Surface.Core.Protocol;
 using PedalForPoors.Surface.Core.Screens;
 
@@ -17,6 +18,7 @@ public sealed class SurfaceServer : IAsyncDisposable
     private readonly ScreenRegistry _screens = new();
     private readonly SessionRegistry _sessions = new();
     private readonly CancellationTokenSource _cts = new();
+    private readonly SemaphoreSlim _screenUpdate = new(1, 1);
     private TcpListener? _listener;
     private DiscoveryResponder? _discovery;
     private AdbTunnelService? _adb;
@@ -40,6 +42,30 @@ public sealed class SurfaceServer : IAsyncDisposable
     public string? AccessCode => _options.AccessCode;
 
     public void SetDefaultScreen(ScreenDefinition screen) => _screens.SetDefault(screen);
+
+    public async Task SetDefaultScreenAndBroadcastAsync(ScreenDefinition screen)
+    {
+        await _screenUpdate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            _screens.SetDefault(screen);
+            foreach (SurfaceSession session in _sessions.All)
+            {
+                try
+                {
+                    await session.SendScreenAsync(screen).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException or ChannelClosedException)
+                {
+                    _log?.Invoke($"Surface: could not update {session.DeviceName}: {ex.Message}");
+                }
+            }
+        }
+        finally
+        {
+            _screenUpdate.Release();
+        }
+    }
 
     public void SetScreen(ScreenDefinition screen)
     {
@@ -145,32 +171,41 @@ public sealed class SurfaceServer : IAsyncDisposable
             if (duplicate is not null)
             {
                 _log?.Invoke($"Surface: replacing previous session for {session.DeviceId}");
+                duplicate.Close();
                 if (_sessions.Remove(duplicate))
                     SessionDisconnected?.Invoke(this, duplicate);
                 await duplicate.DisposeAsync().ConfigureAwait(false);
             }
 
-            _sessions.Add(session);
-
-            await session.SendAsync(FrameType.Welcome, SurfaceJson.Serialize(new WelcomeMessage
+            await _screenUpdate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
             {
-                SessionId = session.Id.ToString(),
-                ServerName = _options.ServerName,
-                Protocol = 1,
-                HeartbeatMs = 1000,
-            })).ConfigureAwait(false);
+                _sessions.Add(session);
 
-            ScreenDefinition? screen = _screens.GetDefault();
-            if (screen is not null)
+                await session.SendAsync(FrameType.Welcome, SurfaceJson.Serialize(new WelcomeMessage
+                {
+                    SessionId = session.Id.ToString(),
+                    ServerName = _options.ServerName,
+                    Protocol = 1,
+                    HeartbeatMs = 1000,
+                })).ConfigureAwait(false);
+
+                ScreenDefinition? screen = _screens.GetDefault();
+                if (screen is not null)
+                {
+                    bool known = session.KnownScreens.Any(knownScreen =>
+                        string.Equals(knownScreen.Id, screen.Id, StringComparison.Ordinal) &&
+                        knownScreen.Revision >= screen.Revision);
+
+                    if (known)
+                        session.SetScreen(screen);
+                    else
+                        await session.SendScreenAsync(screen).ConfigureAwait(false);
+                }
+            }
+            finally
             {
-                bool known = session.KnownScreens.Any(knownScreen =>
-                    string.Equals(knownScreen.Id, screen.Id, StringComparison.Ordinal) &&
-                    knownScreen.Revision >= screen.Revision);
-
-                if (known)
-                    session.SetScreen(screen);
-                else
-                    await session.SendScreenAsync(screen).ConfigureAwait(false);
+                _screenUpdate.Release();
             }
 
             SessionConnected?.Invoke(this, session);
@@ -335,6 +370,7 @@ public sealed class SurfaceServer : IAsyncDisposable
                     continue;
 
                 _log?.Invoke($"Surface: {session.DeviceName} timed out");
+                session.Close();
                 if (_sessions.Remove(session))
                     SessionDisconnected?.Invoke(this, session);
 

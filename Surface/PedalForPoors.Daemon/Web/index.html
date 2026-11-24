@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>PedalForPoors</title>
+  <link rel="stylesheet" href="/pico.min.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="PedalForPoors, pagina iniziale">
+        Pedal for Poors
+      </a>
+      <div class="local-badge"><span id="server-led" class="status-dot"></span><span id="connection-text">Server attivo</span></div>
+    </header>
+
+    <main class="workspace">
+      <section class="wood-frame">
+        <div class="panel controls-panel">
+          <div class="panel-heading">
+            <h1>Superficie</h1>
+          </div>
+          <p id="custom-warning" class="notice" hidden>È attiva una schermata JSON personalizzata. Per usare questo editor rimuovi <code>--screen</code> o <code>ScreenPath</code> e riavvia.</p>
+          <form id="controls-form">
+            <fieldset id="controls-fieldset" disabled>
+              <div class="field-title">Layout</div>
+              <div class="layout-options">
+                <label class="layout-option"><input type="radio" name="layout" value="two"><span class="layout-icon two" aria-hidden="true"><i></i><i></i></span><span>Due tasti</span></label>
+                <label class="layout-option"><input type="radio" name="layout" value="four"><span class="layout-icon four" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Quattro tasti</span></label>
+              </div>
+              <div class="field-title mappings-title">Scorciatoie</div>
+              <div id="mappings" class="mappings"></div>
+              <div class="form-actions"><button type="submit" id="save-button">Salva e invia</button><span id="save-status" role="status" aria-live="polite"></span></div>
+            </fieldset>
+          </form>
+        </div>
+      </section>
+
+      <aside>
+        <section class="wood-frame">
+          <div class="panel preview-panel">
+            <div class="panel-heading"><h2>Anteprima</h2></div>
+            <div class="phone-wrap">
+              <div class="phone"><div class="phone-camera"></div><div class="phone-screen"><div id="preview" class="preview four"></div></div><div class="phone-home"></div></div>
+            </div>
+          </div>
+        </section>
+        <section class="wood-frame">
+          <div class="panel devices-panel">
+            <div class="panel-heading"><h2>Dispositivi</h2><span class="device-count" id="device-count">0</span></div>
+            <div id="devices" class="devices"><p class="empty">In attesa di telefoni…</p></div>
+            <div class="backend access-code"><span>Codice accesso</span><strong id="access-code">—</strong></div>
+            <div class="backend"><span>Tastiera</span><span id="keyboard-backend">—</span></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+    <footer><a href="/pico-license">Pico CSS</a> · <a href="/caveat-license">Caveat</a></footer>
+  </div>
+</body>
+</html>

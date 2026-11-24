@@ -84,11 +84,18 @@ internal static class Program
         await using var host = new SurfaceHost(serverOptions, message => Log(message));
 
         host.Screen = ScreenLoader.Load(options.ScreenPath ?? settings.ScreenPath, Log);
+        var controls = new SurfaceControls(
+            host, actions, profile,
+            KeyboardProfileLoader.ResolveExistingPath(options.ProfilePath, settings) ?? KeyboardProfileLoader.DefaultPath,
+            customScreen: host.Screen is not null);
+        if (!controls.CustomScreen)
+            host.Screen = controls.CreateScreen(profile);
         host.SessionConnected += session => Log(
             $"{session.DeviceName} connected ({session.Transport}) " +
             $"{session.ScreenWidth}x{session.ScreenHeight} @ {session.DensityDpi}dpi");
 
         host.SessionDisconnected += session => Log($"{session.DeviceName} disconnected");
+        host.SessionDisconnected += actions.ReleaseSession;
 
         host.SessionResized += session => Log(
             $"{session.DeviceName} resized to {session.ScreenWidth}x{session.ScreenHeight}");
@@ -120,6 +127,22 @@ internal static class Program
             return 1;
         }
 
+        WebDashboard? dashboard = null;
+        if (!options.NoWeb)
+        {
+            try
+            {
+                dashboard = await WebDashboard.StartAsync(options.WebPort, controls, accessCode);
+                Console.WriteLine($"Desktop: http://127.0.0.1:{options.WebPort}/");
+            }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException)
+            {
+                Console.Error.WriteLine($"failed to start desktop interface: {ex.Message}");
+                return 1;
+            }
+        }
+
+        await using var web = dashboard;
         await stop.Task;
         Console.WriteLine("Shutting down...");
         return 0;
@@ -159,6 +182,8 @@ internal sealed class DaemonOptions
     public int TapHoldMs { get; private init; } = KeyboardBackendFactory.DefaultTapHoldMs;
     public string? ProfilePath { get; private init; }
     public string? ScreenPath { get; private init; }
+    public int WebPort { get; private init; } = 27302;
+    public bool NoWeb { get; private init; }
     public bool NoDiscovery { get; private init; }
     public bool NoAdb { get; private init; }
     public bool ShowHelp { get; private init; }
@@ -174,6 +199,8 @@ internal sealed class DaemonOptions
         int tapHoldMs = KeyboardBackendFactory.DefaultTapHoldMs;
         string? profilePath = null;
         string? screenPath = null;
+        int webPort = 27302;
+        bool noWeb = false;
         bool noDiscovery = false;
         bool noAdb = false;
         bool showHelp = false;
@@ -212,6 +239,12 @@ internal sealed class DaemonOptions
                 case "--screen":
                     screenPath = NextValue(args, ref i, "--screen");
                     break;
+                case "--web-port":
+                    webPort = ParsePort(NextValue(args, ref i, "--web-port"));
+                    break;
+                case "--no-web":
+                    noWeb = true;
+                    break;
                 case "--no-discovery":
                     noDiscovery = true;
                     break;
@@ -234,6 +267,8 @@ internal sealed class DaemonOptions
             TapHoldMs = tapHoldMs,
             ProfilePath = profilePath,
             ScreenPath = screenPath,
+            WebPort = webPort,
+            NoWeb = noWeb,
             NoDiscovery = noDiscovery,
             NoAdb = noAdb,
             ShowHelp = showHelp,
@@ -257,7 +292,8 @@ internal sealed class DaemonOptions
                   --tap-ms <n>           hold time for a tap, in ms (default 6)
                   --profile <path>       keyboard profile JSON (default: settings, then keyboard-profile.json, then built-in drums)
                   --screen <path>        screen definition JSON (default: settings, then built-in 2x2 pad)
-                  --screen <path>        screen definition JSON (default: settings, then built-in 2x2 pad)
+                  --web-port <n>         local desktop UI port (default 27302)
+                  --no-web              disable the local desktop UI
                   --no-discovery         disable UDP discovery
                   --no-adb               disable adb reverse management
               -h, --help                 show this help

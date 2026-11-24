@@ -167,6 +167,7 @@ data class ScreenDefinition(
     val rev: Int,
     val background: Int,
     val regions: List<RegionDefinition>,
+    val backgroundTexture: String? = null,
 ) {
     /** Last drawn wins, matching the PC hit-test order. */
     fun hitTest(x: Float, y: Float): RegionDefinition? {
@@ -216,6 +217,7 @@ object ScreenParser {
             rev = json.optInt("rev", 0),
             background = parseColor(json.optString("background"), 0xFF101014.toInt()),
             regions = regions,
+            backgroundTexture = json.optString("backgroundTexture", "").ifBlank { null },
         )
     }
 

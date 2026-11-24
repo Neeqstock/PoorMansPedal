@@ -226,6 +226,7 @@ namespace PedalForPoors
                     KeyboardProfileLoader.Resolve(null, _settings),
                     new KeyboardEmulator());
                 _surfaceHost.RegionTouched += _surfaceActions.Handle;
+                _surfaceHost.SessionDisconnected += _surfaceActions.ReleaseSession;
 
                 _surfaceHost.Start();
 

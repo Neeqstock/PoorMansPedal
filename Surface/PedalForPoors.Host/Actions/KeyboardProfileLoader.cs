@@ -41,20 +41,31 @@ public static class KeyboardProfileLoader
     /// </summary>
     public static KeyboardProfile Resolve(string? explicitPath, AppSettings settings)
     {
-        foreach (string? candidate in new[] { explicitPath, settings.KeyboardProfilePath, DefaultPath })
-        {
-            if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate))
-                return Load(candidate);
-        }
-
-        return Default();
+        string? path = ResolveExistingPath(explicitPath, settings);
+        return path is null ? Default() : Load(path);
     }
+
+    public static string? ResolveExistingPath(string? explicitPath, AppSettings settings) =>
+        new[] { explicitPath, settings.KeyboardProfilePath, DefaultPath }
+            .FirstOrDefault(candidate => !string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate));
 
     public static void Save(KeyboardProfile profile, string? path = null)
     {
         path = string.IsNullOrWhiteSpace(path) ? DefaultPath : path;
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        File.WriteAllText(path, JsonSerializer.Serialize(profile, new JsonSerializerOptions { WriteIndented = true }));
+        string fullPath = Path.GetFullPath(path);
+        string directory = Path.GetDirectoryName(fullPath)!;
+        Directory.CreateDirectory(directory);
+        string temporaryPath = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(profile, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temporaryPath, fullPath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+        }
     }
 
     public static KeyboardProfile Load(string? path)

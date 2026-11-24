@@ -11,7 +11,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\PedalForPoors.Host\PedalForPoors.Host.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Web/index.html;Web/app.js;Web/style.css;Web/pico.min.css;Web/PICO-LICENSE.md;Web/caveat.ttf;Web/CAVEAT-LICENSE.txt;Web/wood-dark.svg;Web/wood-light.svg" />
+    <InternalsVisibleTo Include="PedalForPoors.Surface.Tests" />
   </ItemGroup>
 
 </Project>

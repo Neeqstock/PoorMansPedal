@@ -143,7 +143,9 @@ public sealed class LinuxAlsaMidiBackend : IMidiBackend
         ev[17] = (byte)note;
         ev[18] = (byte)velocity;
 
-        Native.snd_seq_event_output_direct(_seq, ev);
+        int result = Native.snd_seq_event_output_direct(_seq, ev);
+        if (result < 0)
+            throw new IOException($"ALSA MIDI output failed: {Marshal.PtrToStringAnsi(Native.snd_strerror(result))} ({result}).");
     }
 
     private static class Native
@@ -155,5 +157,6 @@ public sealed class LinuxAlsaMidiBackend : IMidiBackend
         [DllImport(Lib)] public static extern int snd_seq_set_client_name(IntPtr handle, string name);
         [DllImport(Lib)] public static extern int snd_seq_create_simple_port(IntPtr handle, string name, uint caps, uint type);
         [DllImport(Lib)] public static extern int snd_seq_event_output_direct(IntPtr handle, byte[] ev);
+        [DllImport(Lib)] public static extern IntPtr snd_strerror(int error);
     }
 }

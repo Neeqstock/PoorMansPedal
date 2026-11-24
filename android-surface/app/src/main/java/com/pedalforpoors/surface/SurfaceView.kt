@@ -1,10 +1,13 @@
 package com.pedalforpoors.surface
 
 import android.content.Context
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -29,6 +32,13 @@ class SurfaceCanvasView @JvmOverloads constructor(
     private val captured = HashMap<Int, RegionDefinition>()
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val woodPaint = Paint().apply {
+        shader = BitmapShader(
+            BitmapFactory.decodeResource(resources, R.drawable.wood_light),
+            Shader.TileMode.REPEAT,
+            Shader.TileMode.REPEAT,
+        )
+    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -61,6 +71,7 @@ class SurfaceCanvasView @JvmOverloads constructor(
         }
 
         canvas.drawColor(current.background)
+        if (current.backgroundTexture == "wood") canvas.drawPaint(woodPaint)
         val viewWidth = width.toFloat()
         val viewHeight = height.toFloat()
 
@@ -94,6 +105,11 @@ class SurfaceCanvasView @JvmOverloads constructor(
             if (!label.isNullOrEmpty()) {
                 textPaint.color = region.labelColor
                 textPaint.textSize = (region.labelSize * rect.height()).coerceAtLeast(1f)
+                val labelWidth = textPaint.measureText(label)
+                val availableWidth = rect.width() * 0.9f
+                if (labelWidth > availableWidth && availableWidth > 0f) {
+                    textPaint.textSize *= availableWidth / labelWidth
+                }
                 val metrics = textPaint.fontMetrics
                 val baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f
                 canvas.drawText(label, rect.centerX(), baseline, textPaint)

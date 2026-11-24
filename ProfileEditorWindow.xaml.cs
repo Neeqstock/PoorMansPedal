@@ -10,6 +10,8 @@ namespace PedalForPoors
     public partial class ProfileEditorWindow : Window
     {
         private readonly string _path;
+        private readonly string _surfaceLayout;
+        private readonly int _surfaceRevision;
         private readonly ObservableCollection<BindingRow> _rows = new();
 
         public KeyboardProfile? SavedProfile { get; private set; }
@@ -19,6 +21,8 @@ namespace PedalForPoors
             InitializeComponent();
 
             _path = path;
+            _surfaceLayout = profile.SurfaceLayout;
+            _surfaceRevision = profile.SurfaceRevision;
             NameTextBox.Text = profile.Name;
             PathTextBlock.Text = $"Saved to {path}";
             ModeColumn.ItemsSource = new[] { "tap", "hold" };
@@ -33,7 +37,12 @@ namespace PedalForPoors
         {
             BindingsGrid.CommitEdit(System.Windows.Controls.DataGridEditingUnit.Row, true);
 
-            var profile = new KeyboardProfile { Name = string.IsNullOrWhiteSpace(NameTextBox.Text) ? "custom" : NameTextBox.Text.Trim() };
+            var profile = new KeyboardProfile
+            {
+                Name = string.IsNullOrWhiteSpace(NameTextBox.Text) ? "custom" : NameTextBox.Text.Trim(),
+                SurfaceLayout = _surfaceLayout,
+                SurfaceRevision = _surfaceRevision,
+            };
 
             foreach (BindingRow row in _rows)
             {

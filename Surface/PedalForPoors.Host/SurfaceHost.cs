@@ -60,6 +60,9 @@ public sealed class SurfaceHost : IAsyncDisposable
         _server.Start();
     }
 
+    public Task UpdateDefaultScreenAsync(ScreenDefinition screen) =>
+        _server.SetDefaultScreenAndBroadcastAsync(screen);
+
     public ValueTask DisposeAsync() => _server.DisposeAsync();
 
     /// <summary>
@@ -67,19 +70,19 @@ public sealed class SurfaceHost : IAsyncDisposable
     /// </summary>
     public static ScreenDefinition CreateDefaultScreen() => new()
     {
-        Id = "phase0",
+        Id = "classic",
         Revision = 1,
-        Background = "#101014",
+        Background = "#B88D53",
+        BackgroundTexture = "wood",
         Regions =
         [
             new RegionDefinition
             {
                 Id = "kick",
                 Rect = new NormalizedRect(0.03, 0.03, 0.455, 0.455),
-                Shape = "rounded",
-                Radius = 0.05,
-                Color = "#2A2A35",
-                PressedColor = "#E05A2B",
+                Shape = "rect",
+                Color = "#0A0A0A",
+                PressedColor = "#684728",
                 Label = "KICK",
                 LabelSize = 0.14,
             },
@@ -87,10 +90,9 @@ public sealed class SurfaceHost : IAsyncDisposable
             {
                 Id = "snare",
                 Rect = new NormalizedRect(0.515, 0.03, 0.455, 0.455),
-                Shape = "rounded",
-                Radius = 0.05,
-                Color = "#2A2A35",
-                PressedColor = "#3BA7E0",
+                Shape = "rect",
+                Color = "#0A0A0A",
+                PressedColor = "#684728",
                 Label = "SNARE",
                 LabelSize = 0.14,
             },
@@ -98,10 +100,9 @@ public sealed class SurfaceHost : IAsyncDisposable
             {
                 Id = "hat",
                 Rect = new NormalizedRect(0.03, 0.515, 0.455, 0.455),
-                Shape = "rounded",
-                Radius = 0.05,
-                Color = "#2A2A35",
-                PressedColor = "#E0C23B",
+                Shape = "rect",
+                Color = "#0A0A0A",
+                PressedColor = "#684728",
                 Label = "HAT",
                 LabelSize = 0.14,
             },
@@ -109,10 +110,9 @@ public sealed class SurfaceHost : IAsyncDisposable
             {
                 Id = "clap",
                 Rect = new NormalizedRect(0.515, 0.515, 0.455, 0.455),
-                Shape = "rounded",
-                Radius = 0.05,
-                Color = "#2A2A35",
-                PressedColor = "#8E5AE0",
+                Shape = "rect",
+                Color = "#0A0A0A",
+                PressedColor = "#684728",
                 Label = "CLAP",
                 LabelSize = 0.14,
             },
