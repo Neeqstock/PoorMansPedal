@@ -1,4 +1,6 @@
 using System.Net;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Net.Sockets;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -30,7 +32,69 @@ ScreenTextureCompatibility();
 TouchFeedbackLifecycle();
 PreviewInputLifecycle();
 TouchpadAxisInversion();
+WindowsKeyboardLifecycle();
 Console.WriteLine("All MIDI lifecycle tests passed.");
+
+static void WindowsKeyboardLifecycle()
+{
+    var events = new List<string>();
+    bool fail = false;
+    bool failRelease = false;
+    using var keyboard = new WindowsKeyboardBackend((key, up) =>
+    {
+        if (fail && key == 0x4B && !up)
+            throw new Win32Exception("test failure");
+        if (failRelease && key == 0x4B && up)
+            throw new Win32Exception("test release failure");
+        events.Add($"{key:X2} {(up ? "up" : "down")}");
+    });
+    void Expect(params string[] expected)
+    {
+        if (!events.SequenceEqual(expected))
+            throw new InvalidOperationException($"Windows keyboard: expected {string.Join(", ", expected)}, got {string.Join(", ", events)}.");
+        events.Clear();
+    }
+
+    if (!WindowsKeyboardBackend.SupportsShortcut("Ctrl+Shift+K") ||
+        !WindowsKeyboardBackend.SupportsShortcut("Win+F12") ||
+        WindowsKeyboardBackend.SupportsShortcut("Ctrl++K") ||
+        WindowsKeyboardBackend.SupportsShortcut("Ctrl+unknown"))
+        throw new InvalidOperationException("Windows shortcut validation failed.");
+    if (Marshal.SizeOf<WindowsKeyboardBackend.Input>() != (IntPtr.Size == 8 ? 40 : 28) ||
+        WindowsKeyboardBackend.CreateInput(0x25, true).Data.Keyboard.Flags != 3 ||
+        WindowsKeyboardBackend.CreateInput(0x4B, false).Data.Keyboard.Flags != 0)
+        throw new InvalidOperationException("Windows input structure or key flags are incorrect.");
+
+    keyboard.SendShortcut("Ctrl+Shift+K");
+    Expect("11 down", "10 down", "4B down", "4B up", "10 up", "11 up");
+    keyboard.ShortcutDown("Ctrl+Left");
+    keyboard.ShortcutUp("Ctrl+Left");
+    Expect("11 down", "25 down", "25 up", "11 up");
+    keyboard.ShortcutDown("Shift+K");
+    keyboard.ReleaseAll();
+    Expect("10 down", "4B down", "4B up", "10 up");
+    fail = true;
+    try
+    {
+        keyboard.ShortcutDown("Ctrl+K");
+        throw new InvalidOperationException("Expected key injection failure.");
+    }
+    catch (Win32Exception) { }
+    Expect("11 down", "11 up");
+    fail = false;
+    keyboard.ShortcutDown("Ctrl+K");
+    failRelease = true;
+    try
+    {
+        keyboard.ShortcutUp("Ctrl+K");
+        throw new InvalidOperationException("Expected key release failure.");
+    }
+    catch (AggregateException) { }
+    Expect("11 down", "4B down", "11 up");
+    failRelease = false;
+    keyboard.ReleaseAll();
+    Expect("4B up");
+}
 
 static void TouchpadAxisInversion()
 {

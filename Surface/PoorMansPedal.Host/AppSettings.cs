@@ -1,12 +1,12 @@
 namespace PoorMansPedal.Host;
 
 /// <summary>
-/// Persisted application settings. Shared by the WPF host and the cross-platform daemon.
+/// Persisted application settings shared by the desktop and daemon.
 /// </summary>
 public class AppSettings
 {
     /// <summary>
-    /// Gets or sets the UDP port for receiving legacy NITH sensor data.
+    /// Gets or sets the legacy NITH UDP port retained in older settings.
     /// </summary>
     public int Port { get; set; } = 20103;
 

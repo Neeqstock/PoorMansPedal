@@ -9,5 +9,6 @@
     <ProjectReference Include="../PoorMansPedal.Host/PoorMansPedal.Host.csproj" />
     <ProjectReference Include="../PoorMansPedal.Daemon/PoorMansPedal.Daemon.csproj" />
     <Compile Include="../PoorMansPedal.Desktop/TouchFeedback.cs" Link="TouchFeedback.cs" />
+    <Compile Include="../PoorMansPedal.Desktop/WindowsKeyboardBackend.cs" Link="WindowsKeyboardBackend.cs" />
   </ItemGroup>
 </Project>

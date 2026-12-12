@@ -16,8 +16,8 @@ The historical phased plan below is not a complete inventory of the current impl
   It hosts its own server, supports two/four pads and a touchpad, and has an interactive preview.
 - `Surface/PoorMansPedal.Daemon` is the headless host, with an optional local web editor.
   The web editor edits button layouts only; the daemon can run a saved touchpad profile.
-- The root WPF application retains the legacy NITH UDP button path. The Avalonia app does not
-  handle that legacy path. Run only one host at a time because they share surface ports.
+- The legacy WPF application and its NITH UDP button path have been removed.
+  Run only one host at a time because they share surface ports.
 - Product display name: **Poor Man's Pedal**. Projects/namespaces/assemblies: `PoorMansPedal`.
   Android application ID: `com.poormanspedal.surface`; the package rename installs a separate app,
   requiring a new pairing. The daemon executable is `poormanspedald`.
@@ -31,8 +31,7 @@ The historical phased plan below is not a complete inventory of the current impl
 
 ### Building and validating
 
-The Avalonia desktop, core, server, host, and daemon use the .NET 9 SDK. The root WPF project
-also references sibling NITHlibrary, NITHdmis, and NITHemulation repositories.
+The Avalonia desktop, core, server, host, and daemon use the .NET 9 SDK.
 Android uses Android Studio's SDK and a full JDK, not a runtime-only Java installation.
 
 ```bash
@@ -40,12 +39,11 @@ dotnet run --project Surface/PoorMansPedal.Desktop -c Release
 dotnet publish Surface/PoorMansPedal.Desktop -c Release -r linux-x64 --self-contained true
 dotnet publish Surface/PoorMansPedal.Desktop -c Release -r win-x64 --self-contained true
 dotnet run --project Surface/PoorMansPedal.Surface.Tests
-dotnet build PoorMansPedal.csproj -c Release -p:EnableWindowsTargeting=true
+dotnet build PoorMansPedal.sln -c Release
 ```
 
 The surface tests are a console lifecycle suite, not an xUnit project. They cover networking,
 MIDI ownership, timing options, guards, preview input, touchpad mapping, and axis inversion.
-InputSimulatorPlus can produce the existing NU1701 compatibility warning.
 Publishing does not update an installed launcher's target automatically.
 
 Android, with the SDK configured and `adb` on PATH:
@@ -114,7 +112,7 @@ Press-only and release-only note-ons latch; both sends note-on/down and note-off
   to report dry-run. Backends implement `IKeyboardBackend`; null and logging backends exist.
 - Real MIDI currently uses Linux ALSA, with port **Poor Man's Pedal**. Route it using
   `aconnect`, PipeWire's ALSA MIDI bridge, Carla, or the destination's router. Windows has
-  no real MIDI backend; the native desktop reports dry-run and WPF ignores MIDI actions.
+  no real MIDI backend; the native desktop reports dry-run.
 - `SurfaceHost.RegionTouched` runs on the session read task; handlers must not block.
 - Notes are shared by channel/note: the first owner sends on and the last owner sends off.
   One phone disconnecting does not cut off another phone's held note.
@@ -156,42 +154,17 @@ and `ClientSettings` (frame type `0x31`) communicate the setting; older clients 
 Custom phone screen JSON may set `"backgroundTexture": "wood"`; older clients use its plain
 `background` color. This is separate from the desktop's black application background.
 
-### Legacy WPF operation
+The project's own work is GPL-3.0-only. See [third-party notices](./third-party/README.md)
+for the desktop/Android distribution inventory and release blockers. Pico CSS 2.1.1 (MIT)
+and Caveat (SIL OFL 1.1) remain bundled with the web assets. A separate daemon distribution
+needs its own licensing review.
 
-The root WPF app receives NITHphoneWrapper UDP data, parses
-`NithSensorData.GetExtraData()` (`button1=true&button2=false`), edge-detects button states,
-and injects keyboard input. Identical consecutive states do not retrigger.
-`ButtonPressBehavior` implements this; `PhoneDiscoveryBehavior` wraps discovery;
-`KeyboardEmulator` wraps SendInput; `SettingsManager` persists JSON.
+## Historical design and phased plan
 
-Build the root project and run `bin/Debug/net9.0-windows/PoorMansPedal.exe`.
-Configure UDP port (default 20103) and shortcuts, save settings, then start listening.
-**Find Phone Devices** discovers the legacy wrapper and advertises the PC address.
-Shortcuts use `+` separators: Ctrl/Control, Shift, Alt, Win/Windows plus letters, digits,
-function keys, arrows, or navigation keys.
-
-Legacy settings example:
-
-```json
-{ "Port": 20103, "Button1Shortcut": "Ctrl+C", "Button2Shortcut": "Ctrl+V" }
-```
-
-Legacy enhancement ideas remain uncommitted: tray support, macros, application-specific
-profiles, usage statistics, and a hotkey to toggle listening. Button counts and touch feedback
-are already implemented in the new surface path, not future features.
-
-Third-party notices: Pico CSS 2.1.1 (MIT) and Caveat (SIL OFL 1.1) are bundled with the web
-assets. Legacy dependencies include NITHlibrary and NITHdmis. Resolve the new app's licensing
-before distributing binaries; see the licensing notes below.
-
-> **Status:** architecture locked. Phase 0 (connection spine + latency baseline) is complete for USB
-> and the emulator Wi-Fi/NAT path; a physical Wi-Fi phone is still pending. Phase 2 (transport
-> hardening) is the next build step. A cross-platform host split landed: the surface server now also
-> runs as a Linux console daemon with a `uinput` keyboard backend and JSON region→shortcut profiles
-> (implemented and verified with real `uinput` events). Results:
-> [Surface/PHASE0.md](./Surface/PHASE0.md).
-> **Supersedes:** the earlier SuperDisplay/Sunshine Phase 0 and the WebView/PWA shell proposal. See
-> [Superseded decisions](#superseded-decisions).
+The following sections preserve the original survey and plans, not current project status.
+References to WPF, coexistence with legacy NITH, and future phases are historical; WPF and
+the legacy UDP path have since been removed. See the maintainer reference above for current
+behavior and [Surface/PHASE0.md](./Surface/PHASE0.md) for historical measurements.
 
 ## Goal
 
@@ -767,8 +740,6 @@ distributable.
 
 ## Open questions
 
-- **License:** MIT or Apache-2.0 for the new app? Apache-2.0 matches DroidDeck/Android Stream Desk
-  and includes a patent grant; MIT is simpler.
 - **MIDI backend:** Windows MIDI API directly, or a virtual loopback port (loopMIDI) so other apps can
   route it? This affects the action model.
 - **Authoring UX:** JSON-only for Phase 4, or build the WPF editor in the same phase?
@@ -782,9 +753,11 @@ distributable.
 
 - **Safe to study and reuse with attribution:** DroidDeck (Apache-2.0), Android Stream Desk
   (Apache-2.0), Thirai (MIT), PhoneBox (MIT), ezdisplay (MIT OR Apache-2.0), dskcpy (Apache-2.0).
-- **Ideas only unless we adopt the license:** Open Dock (GPL-3.0), Weylus (AGPL-3.0-or-later),
-  OpenDisplay Android (GPL-3.0). Copying their code would force the same license on this project.
-- **Our license:** TBD. Decide before distributing binaries.
+- **Review before reusing code:** Open Dock (GPL-3.0), Weylus (AGPL-3.0-or-later), and
+  OpenDisplay Android (GPL-3.0). Check the exact license versions and obligations before
+  combining code; AGPL-licensed code has additional distribution requirements.
+- **Our license:** GPL-3.0-only for the project's own original work. Third-party components
+  retain their respective licenses; see the current inventory above.
 
 ## Superseded decisions
 

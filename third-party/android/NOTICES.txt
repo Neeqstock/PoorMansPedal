@@ -1,0 +1,25 @@
+Third-party notices for the Poor Man's Pedal Android app
+
+The project's own original work is GPL-3.0-only; see GPL-3.0.txt.
+
+Kotlin standard library 2.0.21
+Copyright JetBrains s.r.o. and Kotlin Programming Language contributors.
+Licensed under Apache License 2.0; see APACHE-2.0.txt.
+Source: https://github.com/JetBrains/kotlin/tree/v2.0.21
+
+Kotlin's standard library includes or derives portions from:
+- Google Web Toolkit, copyright 2007-2008 Google Inc.; see KOTLIN-GWT-LICENSE.txt.
+- Guava's UnsignedLongs, copyright 2011 The Guava Authors;
+  see KOTLIN-GUAVA-LICENSE.txt.
+- Boost special math functions, copyright 2001 Eric Ford and Hubert Holin;
+  see KOTLIN-BOOST-LICENSE.txt.
+Source: https://github.com/JetBrains/kotlin/blob/v2.0.21/license/README.md
+
+The Android debug runtime dependency graph also includes JetBrains Annotations 13.0,
+licensed under Apache License 2.0. See APACHE-2.0.txt.
+Source: https://github.com/JetBrains/java-annotations
+
+The wood texture is adapted from Wood 049 by ambientCG, licensed under CC0 1.0.
+Source: https://ambientcg.com/a/Wood049
+License: https://docs.ambientcg.com/license/
+See CC0-1.0.txt.

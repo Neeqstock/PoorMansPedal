@@ -1,5 +1,8 @@
 # Handoff — Poor Man's Pedal session dump
 
+> Historical record: the WPF host, legacy UDP path, and InputSimulatorPlus dependency
+> have since been removed. See [AGENTS.md](./AGENTS.md) for current instructions.
+
 > **Purpose.** This file is a complete handoff of the work done in one AI session, written so another
 > agent (or a human) can continue without the original chat. It records the objective, the decisions,
 > the exact state of the repository, what was verified, what is still broken or unverified, and the

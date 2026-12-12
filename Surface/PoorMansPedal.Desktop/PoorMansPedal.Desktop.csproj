@@ -8,9 +8,7 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
-    <PackageReference Include="InputSimulatorPlus" Version="1.0.7" />
     <ProjectReference Include="../PoorMansPedal.Host/PoorMansPedal.Host.csproj" />
-    <Compile Include="../../Services/KeyboardEmulator.cs" Link="KeyboardEmulator.cs" />
     <AvaloniaResource Include="Assets/wood-light.png" />
     <AvaloniaResource Include="../PoorMansPedal.Daemon/Web/caveat.ttf" Link="Assets/caveat.ttf" />
   </ItemGroup>

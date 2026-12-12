@@ -6,14 +6,14 @@ namespace PoorMansPedal.Host;
 
 /// <summary>
 /// Owns the surface server and provides the default screen.
-/// This type is UI-free and cross-platform so the WPF app and the console daemon can share it.
+/// This type is UI-free and cross-platform so desktop and console hosts can share it.
 /// </summary>
 public sealed class SurfaceHost : IAsyncDisposable
 {
     private readonly SurfaceServer _server;
 
     /// <summary>
-    /// Convenience constructor used by the WPF host: fixed discovery port, discovery and adb enabled.
+    /// Convenience constructor with fixed discovery port, discovery and adb enabled.
     /// </summary>
     public SurfaceHost(int port, string? accessCode, Action<string> log)
         : this(new SurfaceServerOptions

@@ -10,7 +10,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using PoorMansPedal.Host;
-using PoorMansPedal.Services;
 using PoorMansPedal.Surface.Core.Protocol;
 using PoorMansPedal.Surface.Core.Screens;
 using PoorMansPedal.Surface.Server;
@@ -266,7 +265,7 @@ public sealed class MainWindow : Window
 
             var profile = KeyboardProfileLoader.Resolve(null, settings);
             IKeyboardBackend keyboard = OperatingSystem.IsWindows()
-                ? new KeyboardEmulator()
+                ? new WindowsKeyboardBackend()
                 : KeyboardBackendFactory.Create(KeyboardBackendKind.Auto, "Poor Man's Pedal",
                     KeyboardBackendFactory.DefaultTapHoldMs, Log);
             IMidiBackend midi = MidiBackendFactory.Create(MidiBackendKind.Auto, "Poor Man's Pedal", Log);
@@ -537,7 +536,7 @@ public sealed class MainWindow : Window
                         }
                         if (OperatingSystem.IsWindows() && region!.Type == "keyboard" &&
                             (editor.View.IsVisible || !string.IsNullOrWhiteSpace(region.Shortcut)) &&
-                            !KeyboardEmulator.SupportsShortcut(region.Shortcut))
+                            !WindowsKeyboardBackend.SupportsShortcut(region.Shortcut))
                         {
                             _status.Text = $"Button {editor.Number}: this shortcut is not supported on Windows.";
                             return;

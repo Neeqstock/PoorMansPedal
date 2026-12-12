@@ -50,7 +50,7 @@ public static class KeyboardBackendFactory
                     return new DryRunKeyboardBackend(log);
                 }
 
-                log("[keyboard] no keyboard backend on this OS; use the WPF host on Windows.");
+                log("[keyboard] no keyboard backend in this host on this OS; the desktop app supports Windows keyboard output.");
                 return new DryRunKeyboardBackend(log);
         }
     }

@@ -1,5 +1,8 @@
 # Phase 0 — Connection spine and latency baseline
 
+> Historical record: the WPF host and its legacy UDP path have since been removed.
+> Use [AGENTS.md](../AGENTS.md) for current build and host instructions.
+
 **Status: complete for the connection spine (19 Nov 2026); physical Wi-Fi radio test pending.**
 Phase 0 proved the link, not the authoring UI: a PC-hosted surface server, a native Android client,
 state-based screen definitions, binary multi-touch, and measured dispatch and RTT.

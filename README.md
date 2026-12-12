@@ -2,7 +2,7 @@
 
 *So, you never had a damn MIDI pedal for your loopstation? Yeh, here we go. If you don't mind putting your feet on your smartphone screen. Softly, of course.*
 
-A control-surface app that turns a smartphone into a PC-defined touch panel. You can put buttons, and touchpad-like surfaces, and it will send MIDI message through the desktop server application. You can connect your phone through WiFi or USB. It lets the PC define the phone's screen and receives region-resolved multi-touch. The surface server runs on Windows (WPF UI) and on Linux (console daemon).
+A control-surface app that turns a smartphone into a PC-defined touch panel. You can put buttons, and touchpad-like surfaces, and it will send MIDI message through the desktop server application. You can connect your phone through WiFi or USB. It lets the PC define the phone's screen and receives region-resolved multi-touch. The desktop app runs on Windows and Linux; a headless server is also available.
 
 ## What you can do
 
@@ -156,11 +156,9 @@ releases its held notes.
 
 ## For developers
 
-Architecture, protocol, JSON profiles, daemon/legacy setup, build and test commands, and
+Architecture, protocol, JSON profiles, daemon setup, build and test commands, and
 implementation notes are in [AGENTS.md](./AGENTS.md). Latency measurements are in
 [Surface/PHASE0.md](./Surface/PHASE0.md).
 
-License: see [LICENSE](./LICENSE). Third-party components include
-[Pico CSS](https://picocss.com/) ([MIT notice](./Surface/PoorMansPedal.Daemon/Web/PICO-LICENSE.md))
-and [Caveat](https://github.com/googlefonts/caveat)
-([font license](./Surface/PoorMansPedal.Daemon/Web/CAVEAT-LICENSE.txt)).
+The project's own work is licensed under **GPL-3.0-only**; see [LICENSE](./LICENSE).
+Third-party components have their own licenses; see [third-party notices](./third-party/README.md).

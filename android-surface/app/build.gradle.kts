@@ -37,6 +37,8 @@ android {
     buildFeatures {
         buildConfig = true
     }
+
+    sourceSets.getByName("main").assets.srcDir("../../third-party/android")
 }
 
 // Deliberately no runtime dependencies. The shell is plain Android + Kotlin stdlib:
