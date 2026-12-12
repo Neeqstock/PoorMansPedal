@@ -50,12 +50,26 @@ Android, with the SDK configured and `adb` on PATH:
 
 ```bash
 cd android-surface
-./gradlew :app:assembleDebug
+bash ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb reverse tcp:27300 tcp:27300
 ```
 
 On Windows use `gradlew.bat`; when needed, set `JAVA_HOME` to Android Studio's `jbr` directory.
+
+### Preparing a GitHub release
+
+After review, commit and push the source and workflow, then create and push a tag matching
+the Android `versionName`, for example `git tag v0.1.0 && git push origin v0.1.0`.
+The release workflow runs the surface tests, builds both desktop archives and a debug-signed
+Android APK, and creates a draft prerelease with source and checksums. Review the draft,
+licensing, and device testing before publishing. The debug signing key may change each run,
+so APKs from different runs may not update each other. A stable release needs a securely
+managed signing key and a separately reviewed release-signing process.
+
+The workflow pins .NET SDK 9.0.321 to match the runtime notice inventory; review and update
+that inventory whenever the SDK or bundled dependencies change. If a run fails after creating
+a draft, remove or otherwise resolve the existing draft before retrying; it will not be overwritten.
 
 ### Daemon and local web editor
 
