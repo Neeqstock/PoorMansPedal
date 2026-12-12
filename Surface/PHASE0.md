@@ -8,8 +8,8 @@ state-based screen definitions, binary multi-touch, and measured dispatch and RT
 
 | Piece | Location | Role |
 |---|---|---|
-| `Surface.Core` | `Surface/PedalForPoors.Surface.Core` | Framing, JSON control messages, screen model, touch/ping codecs. No UI or Windows dependency. |
-| `Surface.Server` | `Surface/PedalForPoors.Surface.Server` | TCP listener on 27300, session lifecycle, UDP discovery on 27301, `adb reverse` lifecycle, hit-testing, pointer capture. |
+| `Surface.Core` | `Surface/PoorMansPedal.Surface.Core` | Framing, JSON control messages, screen model, touch/ping codecs. No UI or Windows dependency. |
+| `Surface.Server` | `Surface/PoorMansPedal.Surface.Server` | TCP listener on 27300, session lifecycle, UDP discovery on 27301, `adb reverse` lifecycle, hit-testing, pointer capture. |
 | WPF host | `MainWindow.xaml(.cs)`, `Services/SurfaceHost.cs` | Starts the server, persists/shows the access code, lists sessions, logs the last region and PC dispatch time. |
 | Android shell | `android-surface/` | Single Activity, native `Canvas` renderer, multi-touch with pointer ids, local pressed feedback, reconnect/backoff, RTT overlay, setup panel, cached screen. |
 
@@ -67,8 +67,8 @@ Caveats:
 1. Build and run the PC app:
 
    ```powershell
-   dotnet build PedalForPoors.csproj
-   .\bin\Debug\net9.0-windows\PedalForPoors.exe
+   dotnet build PoorMansPedal.csproj
+   .\bin\Debug\net9.0-windows\PoorMansPedal.exe
    ```
 
    Read the access code in the **Surface (Phase 0)** panel.

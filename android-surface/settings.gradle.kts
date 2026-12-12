@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PedalSurface"
+rootProject.name = "PoorMansPedalSurface"
 include(":app")

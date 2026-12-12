@@ -1,7 +1,7 @@
 using System.Windows;
-using PedalForPoors.Host;
+using PoorMansPedal.Host;
 
-namespace PedalForPoors
+namespace PoorMansPedal
 {
     /// <summary>
     /// Interaction logic for App.xaml

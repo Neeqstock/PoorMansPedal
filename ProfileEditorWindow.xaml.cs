@@ -1,8 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Windows;
-using PedalForPoors.Host;
+using PoorMansPedal.Host;
+using PoorMansPedal.Surface.Core.Screens;
 
-namespace PedalForPoors
+namespace PoorMansPedal
 {
     /// <summary>
     /// Edits the region-to-shortcut bindings of a keyboard profile and saves it to JSON.
@@ -12,6 +13,10 @@ namespace PedalForPoors
         private readonly string _path;
         private readonly string _surfaceLayout;
         private readonly int _surfaceRevision;
+        private readonly bool _vibrateWhilePressed;
+        private readonly int _pressGuardMs;
+        private readonly Dictionary<string, ActionDefinition> _surfaceActions;
+        private readonly TouchpadSettings _touchpad;
         private readonly ObservableCollection<BindingRow> _rows = new();
 
         public KeyboardProfile? SavedProfile { get; private set; }
@@ -23,6 +28,10 @@ namespace PedalForPoors
             _path = path;
             _surfaceLayout = profile.SurfaceLayout;
             _surfaceRevision = profile.SurfaceRevision;
+            _vibrateWhilePressed = profile.VibrateWhilePressed;
+            _pressGuardMs = profile.PressGuardMs;
+            _surfaceActions = new(profile.SurfaceActions, StringComparer.OrdinalIgnoreCase);
+            _touchpad = profile.Touchpad;
             NameTextBox.Text = profile.Name;
             PathTextBlock.Text = $"Saved to {path}";
             ModeColumn.ItemsSource = new[] { "tap", "hold" };
@@ -42,6 +51,10 @@ namespace PedalForPoors
                 Name = string.IsNullOrWhiteSpace(NameTextBox.Text) ? "custom" : NameTextBox.Text.Trim(),
                 SurfaceLayout = _surfaceLayout,
                 SurfaceRevision = _surfaceRevision,
+                VibrateWhilePressed = _vibrateWhilePressed,
+                PressGuardMs = _pressGuardMs,
+                SurfaceActions = new(_surfaceActions, StringComparer.OrdinalIgnoreCase),
+                Touchpad = _touchpad,
             };
 
             foreach (BindingRow row in _rows)

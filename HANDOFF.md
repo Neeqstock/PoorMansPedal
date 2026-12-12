@@ -1,4 +1,4 @@
-# Handoff — PedalForPoors session dump
+# Handoff — Poor Man's Pedal session dump
 
 > **Purpose.** This file is a complete handoff of the work done in one AI session, written so another
 > agent (or a human) can continue without the original chat. It records the objective, the decisions,
@@ -6,16 +6,16 @@
 > next steps in order. Everything here was true at the end of the session; re-check with `git status`
 > and a build before trusting it.
 >
-> **Repository:** `/media/Home/github_c87/PedalForPoors` (branch `main`, changes uncommitted).
+> **Repository:** `Neeqstock/PoorMansPedal` (branch `main`, changes uncommitted).
 > **Date of session:** 24 Nov 2026.
 
 ---
 
 ## 0. TL;DR for the next agent
 
-1. The surface server was extracted into a shared, UI-free library `Surface/PedalForPoors.Host`
-   (`net9.0`) and a console daemon `Surface/PedalForPoors.Daemon` (`net9.0`, binary
-   `pedalforpoorsd`) was added. Both build and were tested end-to-end on Linux.
+1. The surface server was extracted into a shared, UI-free library `Surface/PoorMansPedal.Host`
+   (`net9.0`) and a console daemon `Surface/PoorMansPedal.Daemon` (`net9.0`, binary
+   `poormanspedald`) was added. Both build and were tested end-to-end on Linux.
 2. A keyboard-injection layer was then added on top: `IKeyboardBackend` with a **Linux `uinput`
    backend** (P/Invoke, in-process, lowest latency), a dry-run backend, a null backend, a factory,
    an evdev key map, JSON keyboard profiles, and an `ActionResolver` that turns region touches into
@@ -35,7 +35,7 @@
 
 ## 1. Product in one paragraph
 
-PedalForPoors turns a phone into a **surface**: the PC decides what the phone renders, the phone
+PoorMansPedal turns a phone into a **surface**: the PC decides what the phone renders, the phone
 sends touch coordinates back, and because the PC authored the regions it knows exactly what was
 touched. Target end state: one PC driving many phones at once, each with its own or a shared screen.
 Transport is raw TCP (works over Wi-Fi and over USB through `adb reverse`), the phone shell is native
@@ -59,10 +59,10 @@ keep working unchanged. Full architecture: `AGENTS.md`; Phase 0 measurements: `S
 
 ## 3. What happened in this session, in order
 
-1. **Linux support request.** Goal: make PedalForPoors usable on Linux without a big-bang rewrite.
+1. **Linux support request.** Goal: make PoorMansPedal usable on Linux without a big-bang rewrite.
 2. **Extraction (done, tested).** `AppSettings`, `SettingsManager`, `SurfaceHost` were moved out of
-   the WPF project into a new cross-platform library `Surface/PedalForPoors.Host`. A console daemon
-   `Surface/PedalForPoors.Daemon` was added. WPF call sites were updated. `Models/` was removed.
+   the WPF project into a new cross-platform library `Surface/PoorMansPedal.Host`. A console daemon
+   `Surface/PoorMansPedal.Daemon` was added. WPF call sites were updated. `Models/` was removed.
    Solution file, README and AGENTS.md updated.
 3. **Verification.** A temporary .NET 9 SDK (9.0.321) was installed under `/tmp/opencode/dotnet`
    (not on `PATH`, not persistent). Host+Daemon built clean. A Python E2E client
@@ -90,28 +90,28 @@ $ git status --short
  M AGENTS.md
  M App.xaml.cs
  M MainWindow.xaml.cs
- M PedalForPoors.csproj
- M PedalForPoors.sln
+ M PoorMansPedal.csproj
+ M PoorMansPedal.sln
  M README.md
  M Services/KeyboardEmulator.cs
-RM Models/AppSettings.cs      -> Surface/PedalForPoors.Host/AppSettings.cs
-RM Services/SettingsManager.cs -> Surface/PedalForPoors.Host/SettingsManager.cs
-RM Services/SurfaceHost.cs     -> Surface/PedalForPoors.Host/SurfaceHost.cs
-?? Surface/PedalForPoors.Daemon/
-?? Surface/PedalForPoors.Host/Actions/
-?? Surface/PedalForPoors.Host/Keyboard/
-?? Surface/PedalForPoors.Host/PedalForPoors.Host.csproj
+RM Models/AppSettings.cs      -> Surface/PoorMansPedal.Host/AppSettings.cs
+RM Services/SettingsManager.cs -> Surface/PoorMansPedal.Host/SettingsManager.cs
+RM Services/SurfaceHost.cs     -> Surface/PoorMansPedal.Host/SurfaceHost.cs
+?? Surface/PoorMansPedal.Daemon/
+?? Surface/PoorMansPedal.Host/Actions/
+?? Surface/PoorMansPedal.Host/Keyboard/
+?? Surface/PoorMansPedal.Host/PoorMansPedal.Host.csproj
 ```
 
 Nothing is committed. `git mv` was used for the three moved files, so history is preserved.
 
 ## 5. Files and responsibilities
 
-### 5.1 New library — `Surface/PedalForPoors.Host/` (`net9.0`, no UI, no Windows dependency)
+### 5.1 New library — `Surface/PoorMansPedal.Host/` (`net9.0`, no UI, no Windows dependency)
 
 | File | Responsibility |
 |---|---|
-| `PedalForPoors.Host.csproj` | References `Surface.Core` + `Surface.Server`. |
+| `PoorMansPedal.Host.csproj` | References `Surface.Core` + `Surface.Server`. |
 | `AppSettings.cs` | Settings model (surface port, access code, button shortcuts, …). |
 | `SettingsManager.cs` | Cross-platform JSON load/save in the user's app-data folder. |
 | `SurfaceHost.cs` | Bootstraps `SurfaceServer` + discovery + adb; exposes `SessionConnected`, `SessionDisconnected`, `SessionResized`, `RegionTouched`; `CreateDefaultScreen()` is `public static`. Two constructors: `(int port, string? accessCode, Action<string> log)` and `(SurfaceServerOptions options, Action<string> log)`. |
@@ -126,11 +126,11 @@ Nothing is committed. `git mv` was used for the three moved files, so history is
 | `Actions/KeyboardProfileLoader.cs` | Loads JSON (comments + trailing commas allowed) or returns the built-in `drums` profile: kick→J, snare→K, hat→L, clap→P. |
 | `Actions/ActionResolver.cs` | Subscribes to `RegionTouched`; tap fires on DOWN, hold presses on DOWN and releases on UP/CANCEL; tracks held keys per `(deviceId, pointerId)`; `Dispose()` releases everything. |
 
-### 5.2 New host — `Surface/PedalForPoors.Daemon/` (`net9.0`)
+### 5.2 New host — `Surface/PoorMansPedal.Daemon/` (`net9.0`)
 
 | File | Responsibility |
 |---|---|
-| `PedalForPoors.Daemon.csproj` | `AssemblyName=pedalforpoorsd`, `RootNamespace=PedalForPoors.Daemon`. |
+| `PoorMansPedal.Daemon.csproj` | `AssemblyName=poormanspedald`, `RootNamespace=PoorMansPedal.Daemon`. |
 | `Program.cs` | Arg parsing, settings load, keyboard backend + profile wiring, startup banner, session/touch logging, Ctrl+C and SIGTERM shutdown. |
 
 Startup banner prints: OS, surface TCP port, discovery UDP port (or `off`), adb reverse (or `off`),
@@ -140,10 +140,10 @@ LAN address, access code, keyboard backend description, profile name + region co
 
 | File | Change |
 |---|---|
-| `PedalForPoors.csproj` | Project reference to `PedalForPoors.Host`. |
-| `PedalForPoors.sln` | Added Host and Daemon (9 projects total), nested under the `Surface` solution folder. |
-| `MainWindow.xaml.cs` | Uses `PedalForPoors.Host` namespaces; adds `using PedalForPoors.Services;`; creates an `ActionResolver` with `KeyboardEmulator` + default profile; logs the backend; disposes the resolver on close. |
-| `App.xaml.cs` | Settings call sites moved to `PedalForPoors.Host`. |
+| `PoorMansPedal.csproj` | Project reference to `PoorMansPedal.Host`. |
+| `PoorMansPedal.sln` | Added Host and Daemon (9 projects total), nested under the `Surface` solution folder. |
+| `MainWindow.xaml.cs` | Uses `PoorMansPedal.Host` namespaces; adds `using PoorMansPedal.Services;`; creates an `ActionResolver` with `KeyboardEmulator` + default profile; logs the backend; disposes the resolver on close. |
+| `App.xaml.cs` | Settings call sites moved to `PoorMansPedal.Host`. |
 | `Services/KeyboardEmulator.cs` | Now `: IKeyboardBackend`; added `ShortcutDown`, `ShortcutUp`, `ReleaseAll`, held-key tracking; `Dispose()` releases held keys. Existing `SimulateKeystroke` untouched. |
 | `README.md`, `AGENTS.md` | Document Host + Daemon and the Linux status. **Not yet updated for the keyboard backend / profiles / `--tap-ms`.** |
 
@@ -197,7 +197,7 @@ Implementation facts (all verified against the local kernel headers, see §12):
 - Opens `/dev/uinput` once with `O_WRONLY | O_CLOEXEC`; keeps the fd for the process lifetime.
 - Registers `EV_KEY` and every keycode in `KeyMap` via `UI_SET_EVBIT` / `UI_SET_KEYBIT`.
 - Writes the legacy `struct uinput_user_dev` (1116 bytes) with a UTF-8 name (max 79 bytes), then
-  `UI_DEV_CREATE`. The device appears as `PedalForPoors` in the kernel input layer.
+  `UI_DEV_CREATE`. The device appears as `PoorMansPedal` in the kernel input layer.
 - Events are `struct input_event` (24 bytes on x86_64); the `timeval` is left zero and the kernel
   stamps it. Each packet ends with `EV_SYN/SYN_REPORT`.
 - **Latency split:** `SendShortcut` writes the down packet on the caller's thread (a few µs) and
@@ -229,7 +229,7 @@ Implementation facts (all verified against the local kernel headers, see §12):
 of `InputSimulatorPlus`/`SendInput`. `SendShortcut` delegates to the pre-existing
 `SimulateKeystroke` (which uses `ModifiedKeyStroke` for chords). `ShortcutDown`/`ShortcutUp` press
 and release modifiers in the correct order and track held keys for `ReleaseAll`.
-**It cannot live in `PedalForPoors.Host`** — that project is `net9.0` and must stay Windows-free.
+**It cannot live in `PoorMansPedal.Host`** — that project is `net9.0` and must stay Windows-free.
 
 ### 6.6 Profiles and resolution
 
@@ -253,7 +253,7 @@ and release modifiers in the correct order and track held keys for `ReleaseAll`.
 ## 7. Daemon CLI
 
 ```
-pedalforpoorsd [options]
+poormanspedald [options]
 
   -p, --port <n>             surface TCP port (default 27300)
   -d, --discovery-port <n>   discovery UDP port (default 27301)
@@ -282,8 +282,8 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
 | Check | Command | Result |
 |---|---|---|
-| Host + Daemon build | `dotnet build Surface/PedalForPoors.Daemon/PedalForPoors.Daemon.csproj -c Release` | **0 warnings, 0 errors** |
-| WPF build (cross-targeting) | `dotnet build PedalForPoors.csproj -c Release -p:EnableWindowsTargeting=true` | **0 errors**; 8 pre-existing `NU1701` warnings only |
+| Host + Daemon build | `dotnet build Surface/PoorMansPedal.Daemon/PoorMansPedal.Daemon.csproj -c Release` | **0 warnings, 0 errors** |
+| WPF build (cross-targeting) | `dotnet build PoorMansPedal.csproj -c Release -p:EnableWindowsTargeting=true` | **0 errors**; 8 pre-existing `NU1701` warnings only |
 | E2E handshake | daemon on 27399 + `pfp_e2e.py` | Welcome, `ScreenSet phase0 rev1 [kick,snare,hat,clap]`, Pong echo ok |
 | Touch → region | same | `kick DOWN` (351–490 µs), `kick UP` (410 µs) |
 | Wrong access code | `--code 123456`, client sends `000000` | `Error{bad_access_code}`, socket closed |
@@ -313,7 +313,7 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 ### 10.1 Enable and verify real uinput injection (highest priority)
 
 ```udev
-# /etc/udev/rules.d/99-pedalforpoors.rules
+# /etc/udev/rules.d/99-poormanspedal.rules
 KERNEL=="uinput", SUBSYSTEM=="misc", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"
 ```
 
@@ -328,11 +328,11 @@ Then verify:
 ```bash
 ls -l /dev/uinput                  # expect crw-rw---- root input
 # run the daemon with --keyboard uinput, then watch a terminal or `evtest`:
-sudo evtest                        # the device should be listed as "PedalForPoors"
+sudo evtest                        # the device should be listed as "PoorMansPedal"
 ```
 
 Acceptance: a touch on `kick` types `j` into a focused text editor, and the daemon banner says
-`Linux uinput (PedalForPoors)` instead of the dry-run description.
+`Linux uinput (PoorMansPedal)` instead of the dry-run description.
 
 Also worth adding: a `--device-name` flag, and a check that the created device is readable by the
 session user (some distros need `uinput` in the `input` group but a different group for
@@ -388,7 +388,7 @@ and let a binding choose its target.
 
 ```python
 #!/usr/bin/env python3
-"""Minimal PedalForPoors surface client used to smoke-test the daemon."""
+"""Minimal PoorMansPedal surface client used to smoke-test the daemon."""
 import argparse, json, socket, struct, sys, time
 
 FRAME_HELLO, FRAME_WELCOME, FRAME_SCREEN_SET = 0x01, 0x02, 0x03
@@ -490,12 +490,12 @@ Region geometry on the default `phase0` screen: `kick` (0.25, 0.25), `snare` (0.
 ```bash
 #!/usr/bin/env bash
 set -u
-cd /media/Home/github_c87/PedalForPoors || exit 1
+cd "$(git rev-parse --show-toplevel)" || exit 1
 export DOTNET_ROOT=/tmp/opencode/dotnet
 export PATH="$DOTNET_ROOT:$PATH"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
-DLL=Surface/PedalForPoors.Daemon/bin/Release/net9.0/pedalforpoorsd.dll
+DLL=Surface/PoorMansPedal.Daemon/bin/Release/net9.0/poormanspedald.dll
 KIND="${1:-dry-run}"; PROFILE="${2:-}"; PORT="${3:-27399}"
 X="${4:-0.25}"; Y="${5:-0.25}"
 LOG="/tmp/opencode/keyboard_test_${PORT}.log"
@@ -563,10 +563,10 @@ C# constants in `LinuxUinputKeyboardBackend` match all of the above exactly.
 ## 14. How to resume in one command
 
 ```bash
-cd /media/Home/github_c87/PedalForPoors
+cd "$(git rev-parse --show-toplevel)"
 export DOTNET_ROOT=/tmp/opencode/dotnet PATH=/tmp/opencode/dotnet:$PATH
-dotnet build Surface/PedalForPoors.Daemon/PedalForPoors.Daemon.csproj -c Release
-./Surface/PedalForPoors.Daemon/bin/Release/net9.0/pedalforpoorsd --keyboard dry-run --no-adb
+dotnet build Surface/PoorMansPedal.Daemon/PoorMansPedal.Daemon.csproj -c Release
+./Surface/PoorMansPedal.Daemon/bin/Release/net9.0/poormanspedald --keyboard dry-run --no-adb
 ```
 
 Then, in another shell:

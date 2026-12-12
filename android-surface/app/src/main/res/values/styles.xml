@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.PedalSurface" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="Theme.PoorMansPedalSurface" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorAccent">#D1A96F</item>
         <item name="android:statusBarColor">@android:color/black</item>

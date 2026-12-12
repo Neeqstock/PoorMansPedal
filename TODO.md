@@ -1,6 +1,6 @@
-# Cos'è PedalForPoors e cosa c'é ora
-- PedalForPoors è una mia app per utilizzare il telefono come se fosse un pedale per controllare MIDI message sends, simulare keystrokes, ed altro.
-- Nella versione attuale, si collega ad un'app Android che fa cose. L'app e PedalForPoors sono completamente scollegate, ora come ora.
+# Cos'è Poor Man's Pedal e cosa c'é ora
+- Poor Man's Pedal è una mia app per utilizzare il telefono come se fosse un pedale per controllare MIDI message sends, simulare keystrokes, ed altro.
+- Nella versione attuale, si collega ad un'app Android che fa cose. L'app e Poor Man's Pedal sono completamente scollegate, ora come ora.
 - L'app android fornisce semplicemente una superficie premibile (es. due pulsantoni) con cui divide tutto lo schermo, in fullscreen: sono semplicemente due tasti mappabili, che vengono ricevuto dall'app desktop.
 - Ora come ora l'app si collega tramite UDP
 

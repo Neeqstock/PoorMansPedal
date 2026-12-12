@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using PedalForPoors.Host;
+using PoorMansPedal.Host;
 using WindowsInput;
 using WindowsInput.Native;
 
-namespace PedalForPoors.Services
+namespace PoorMansPedal.Services
 {
     /// <summary>
     /// Emulates keyboard input using InputSimulatorPlus library.
@@ -264,7 +264,14 @@ namespace PedalForPoors.Services
         /// <summary>
         /// Tries to get the virtual key code for a key name.
         /// </summary>
-        private bool TryGetVirtualKeyCode(string keyName, out VirtualKeyCode keyCode)
+        public static bool SupportsShortcut(string shortcut)
+        {
+            var parts = shortcut.Split('+');
+            return parts.Length > 0 && parts.All(part =>
+                !string.IsNullOrWhiteSpace(part) && TryGetVirtualKeyCode(part.Trim(), out _));
+        }
+
+        private static bool TryGetVirtualKeyCode(string keyName, out VirtualKeyCode keyCode)
         {
             keyCode = VirtualKeyCode.NONAME;
 

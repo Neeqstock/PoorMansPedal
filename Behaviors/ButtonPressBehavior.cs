@@ -1,7 +1,7 @@
 using NITHlibrary.Nith.Internals;
 using NITHlibrary.Nith.Module;
 
-namespace PedalForPoors.Behaviors
+namespace PoorMansPedal.Behaviors
 {
     /// <summary>
     /// NITH sensor behavior that detects button press/release events from ExtraData

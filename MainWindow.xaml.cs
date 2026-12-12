@@ -7,12 +7,12 @@ using ConsoleEmulation;
 using NITHlibrary.Nith.Module;
 using NITHlibrary.Tools.Ports;
 using NITHlibrary.Tools.Ports.Discovery;
-using PedalForPoors.Host;
-using PedalForPoors.Services;
-using PedalForPoors.Surface.Core.Protocol;
-using PedalForPoors.Surface.Server;
+using PoorMansPedal.Host;
+using PoorMansPedal.Services;
+using PoorMansPedal.Surface.Core.Protocol;
+using PoorMansPedal.Surface.Server;
 
-namespace PedalForPoors
+namespace PoorMansPedal
 {
     /// <summary>
     /// Interaction logic for MainWindow.xaml

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>PoorMansPedal.Daemon</RootNamespace>
+    <AssemblyName>poormanspedald</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\PoorMansPedal.Host\PoorMansPedal.Host.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Web/index.html;Web/app.js;Web/style.css;Web/pico.min.css;Web/PICO-LICENSE.md;Web/caveat.ttf;Web/CAVEAT-LICENSE.txt;Web/wood-light.svg" />
+    <InternalsVisibleTo Include="PoorMansPedal.Surface.Tests" />
+  </ItemGroup>
+
+</Project>

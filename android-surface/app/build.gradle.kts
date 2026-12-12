@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.pedalforpoors.surface"
+    namespace = "com.poormanspedal.surface"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.pedalforpoors.surface"
+        applicationId = "com.poormanspedal.surface"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

@@ -1,6 +1,6 @@
 using NITHlibrary.Tools.Ports.Discovery;
 
-namespace PedalForPoors.Behaviors
+namespace PoorMansPedal.Behaviors
 {
     /// <summary>
     /// Discovery behavior that responds when NITHphoneWrapper devices are discovered.
