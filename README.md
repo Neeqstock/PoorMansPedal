@@ -1,4 +1,6 @@
-# Poor Man's Pedal
+# ![Poor Man's Pedal](docs/images/title.png)
+
+![Desktop editor with button mappings and phone preview](docs/images/desktop.png)
 
 *So, you never had a damn MIDI pedal for your loopstation? Yeh, here we go. If you don't mind putting your feet on your smartphone screen. Softly, of course.*
 

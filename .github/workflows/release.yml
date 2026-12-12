@@ -61,6 +61,7 @@ jobs:
               exit 1
             fi
             cp LICENSE README.md "$output/"
+            cp -a docs "$output/docs"
             cp -a third-party "$output/third-party"
             if [[ "$target" == linux-x64 ]]; then
               tar -C "$output" -czf "release/PoorMansPedal-$TAG-$target.tar.gz" .
